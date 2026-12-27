@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero Mostacho</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #0b0f19;
+      --bg-card: #121827;
+      --bg-card-hover: #1e293b;
+      --blue: #0077ed;
+      --green: #15803d;
+      --green-light: #22c55e;
+      --red: #dc2626;
+      --red-light: #f87171;
+      --orange: #ea580c;
+      --amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html, body {
+      margin: 0; padding: 0; background-color: var(--bg-app); color: var(--text-main);
+      color-scheme: dark; min-height: 100vh;
+    }
+    .app-container {
+      max-width: 100%; padding: 8px 10px 70px 10px; margin: 0 auto;
+    }
+    /* Header */
+    .header-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-logo { height: 38px; width: auto; object-fit: contain; border-radius: 6px; }
+    .header-title { font-weight: 900; font-size: 18px; line-height: 1.1; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .sub-brand { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #9ca3af; font-weight: 800; letter-spacing: 0.5px; flex-wrap: wrap; }
+    .sync-txt { color: #38bdf8; }
+    .candado-badge { background: #292111; color: #fbbf24; padding: 1px 6px; border-radius: 5px; font-size: 8.5px; }
+    .clock-box {
+      background: var(--bg-card); border-radius: 12px; padding: 6px 14px;
+      font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 900; white-space: nowrap;
+    }
+    .nav-group { display: flex; gap: 6px; }
+    /* Buttons */
+    button, .btn {
+      background: var(--bg-card); color: #ffffff; border: none; border-radius: 10px;
+      font-weight: 900; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase;
+      height: 36px; padding: 0 12px; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 6px; transition: background 0.15s;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--bg-card-hover); }
+    button.primary { background: var(--blue); }
+    button.primary:hover { background: #0284c7; }
+    button.green { background: var(--green); }
+    button.red { background: var(--red); }
+    button.orange { background: var(--orange); }
+    button.amber { background: var(--amber); color: #0f172a; }
+    button.full { width: 100%; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    /* Inputs */
+    input, select, textarea {
+      background: var(--bg-card); color: #ffffff; border: 1px solid #1e293b;
+      border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 700;
+      outline: none; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    label { font-size: 11px; font-weight: 800; color: var(--text-muted); display: block; margin-bottom: 4px; text-transform: uppercase; }
+    /* Ticker Notes */
+    .banner-notas {
+      background: var(--bg-card); border-radius: 12px; padding: 8px 12px;
+      display: flex; align-items: center; gap: 10px; min-height: 42px; margin-bottom: 8px;
+    }
+    .banner-tag { background: var(--blue); color: #fff; font-weight: 900; font-size: 10px; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; white-space: nowrap; }
+    .banner-text { color: #fff; font-size: 15px; font-weight: 900; text-transform: uppercase; word-break: break-word; }
+    /* Metrics row */
+    .metrics-row {
+      display: flex; justify-content: space-around; align-items: center;
+      background: var(--bg-card); border-radius: 12px; padding: 8px 10px 10px 10px;
+      margin-bottom: 10px; position: relative; overflow: hidden;
+    }
+    .progress-bg { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: #1f2937; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #ea580c, #f97316, #fb923c); transition: width 0.4s; }
+    .metric-item { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #9ca3af; text-transform: uppercase; }
+    .metric-item .val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 900; }
+    .pct-avance { font-size: 10.5px; font-weight: 900; color: var(--green-light); text-transform: uppercase; }
+    /* Tablero Grid */
+    .tablero-grid { display: grid; gap: 8px; margin-bottom: 10px; }
+    .card-master {
+      border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column;
+      justify-content: space-between; min-height: 68px; margin-bottom: 4px;
+    }
+    .card-pendiente { background: #dc2626; }
+    .card-asignado { background: #ea580c; }
+    .card-urgente { background: #b91c1c; border: 3px solid #facc15; }
+    .card-nuevo { background: #0077ed; animation: pulseBlue 1.2s infinite ease-in-out; }
+    .card-completado { background: #15803d; opacity: 0.92; }
+    .card-completado .card-title, .card-completado .card-num { text-decoration: line-through; text-decoration-thickness: 2px; }
+    @keyframes pulseBlue { 0%, 100% { background: #0077ed; } 50% { background: #0284c7; } }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .card-title { font-size: 13px; font-weight: 900; text-transform: uppercase; line-height: 1.15; flex: 1; }
+    .card-num { font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 900; line-height: 1; text-align: right; min-width: 40px; }
+    .card-colab { font-size: 10px; font-weight: 900; margin-top: 3px; text-transform: uppercase; opacity: 0.95; }
+    .card-controls { display: grid; grid-template-columns: 48% 50%; gap: 2%; }
+    /* Subtabs capsule */
+    .capsula-subtabs {
+      background: var(--bg-card); border-radius: 16px; padding: 5px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .capsula-subtabs button { border-radius: 12px; height: 40px; background: transparent; color: #94a3b8; }
+    .capsula-subtabs button.primary { background: var(--blue); color: #fff; }
+    /* Ticket cards */
+    .ticket-card {
+      background: #ffffff; color: #0f172a; border-radius: 24px; padding: 14px;
+      margin-bottom: 18px; border-bottom: 4px solid #1e293b;
+    }
+    .ticket-card.pinned { border-top: 4px solid var(--amber); }
+    .ticket-card.focused { border-top: 4px solid var(--orange); }
+    .ticket-hdr { border-radius: 18px 18px 12px 12px; padding: 14px 16px 24px 16px; color: #fff; }
+    .ticket-hdr.blue { background: #0077ed; }
+    .ticket-hdr.green { background: #15803d; }
+    .ticket-days-pill {
+      background: #f1f5f9; border-radius: 14px; padding: 5px 7px; margin: -16px 0 10px 0;
+      display: flex; gap: 4px; justify-content: space-between; position: relative; z-index: 2;
+    }
+    .day-chip { flex: 1; text-align: center; padding: 4px 2px; border-radius: 9px; font-size: 10.5px; font-weight: 900; background: #e2e8f0; color: #475569; }
+    .day-chip.active { color: #fff; }
+    .ticket-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+    .ticket-item-row { display: grid; grid-template-columns: 72% 26%; gap: 2%; margin-bottom: 7px; }
+    .ticket-item-btn {
+      min-height: 58px; padding: 10px 14px; border-radius: 14px; font-size: 15.5px;
+      justify-content: flex-start; text-align: left; white-space: normal; height: auto;
+    }
+    .ticket-item-btn.done { text-decoration: line-through; opacity: 0.92; }
+    /* Badges */
+    .pill { padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .pill-code { background: #581c87; color: #f3e8ff; font-family: 'JetBrains Mono', monospace; }
+    .pill-dia { background: #1e3a8a; color: #bfdbfe; }
+    .pill-paq { background: #1d4ed8; color: #dbeafe; }
+    .pill-debe { background: #dc2626; color: #fff; }
+    .pill-abono { background: #d97706; color: #fff; }
+    .pill-pagado { background: #15803d; color: #fff; }
+    /* Section Banners & KPIs */
+    .section-banner { background: #172554; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .kpi-grid { display: grid; gap: 8px; margin-bottom: 10px; }
+    .kpi-card { background: var(--bg-card); border-radius: 12px; padding: 10px 12px; text-align: center; }
+    .kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 900; }
+    .kpi-lbl { font-size: 10px; font-weight: 800; color: #94a3b8; margin-top: 4px; text-transform: uppercase; }
+    .stop-card { background: #172554; border-radius: 14px; padding: 12px 14px; margin-bottom: 6px; }
+    .stop-card.focused { background: #ea580c; }
+    .stop-card.done { background: #0d1320; opacity: 0.65; }
+    .debt-card { background: var(--bg-card); border-radius: 13px; padding: 12px 14px; margin-bottom: 6px; }
+    .debt-card.paid { background: #0d1320; opacity: 0.6; }
+    /* Tabs Ajustes */
+    .tabs-bar { display: flex; gap: 6px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .panel { background: #0f172a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    /* Footer */
+    .footer-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card);
+      padding: 9px 14px; display: flex; justify-content: center; align-items: center;
+      font-size: 12px; font-weight: 900; z-index: 900; border-top: 1px solid #1e293b;
+    }
+    .footer-bar .num-tag { font-family: 'JetBrains Mono', monospace; color: var(--green-light); font-size: 14px; margin-left: 6px; }
+    .fab-floating {
+      position: fixed; bottom: 50px; right: 14px; z-index: 950; background: #0f172a;
+      color: #fff; text-decoration: none; padding: 9px 14px; border-radius: 999px;
+      font-weight: 900; font-size: 11px; display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid #334155; cursor: pointer;
+    }
+    .fab-badge { background: var(--blue); padding: 1px 8px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; }
+    .net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-light); display: inline-block; }
+    .net-dot.offline { background: var(--red-light); }
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 2000;
+      display: none; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #091326; color: #f8fafc; border-radius: 18px; width: 100%; max-width: 560px;
+      max-height: 92vh; overflow-y: auto; padding: 16px; border: 1px solid #1e293b;
+    }
+    .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .toast-container { position: fixed; top: 14px; right: 14px; z-index: 3000; display: flex; flex-direction: column; gap: 6px; }
+    .toast { background: #1e293b; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 800; border-left: 4px solid var(--blue); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+    .toast.ok { border-color: var(--green-light); }
+    .toast.err { border-color: var(--red-light); }
+    /* Public QR View */
+    .pub-wrap { max-width: 520px; margin: 14px auto; padding: 0 8px; }
+    .pub-card { background: var(--bg-card); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+    .pub-item { background: var(--bg-app); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; font-size: 13.5px; font-weight: 800; }
+    /* Mobile */
+    @media (max-width: 768px) {
+      .clock-box { display: none; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .ticket-actions { grid-template-columns: repeat(3, 1fr); }
+      .tablero-grid { grid-template-columns: 1fr !important; }
+      .header-title { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+  <div id="app" class="app-container"></div>
+
+  <!-- MODAL ESCÁNER -->
+  <div id="modal-scanner" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span id="scan-mode-badge" class="pill" style="background:var(--blue);color:#fff;">ESCÁNER</span>
+        <span id="cam-status" style="font-size:12px;color:#bae6fd;font-weight:800;">Iniciando cámara...</span>
+        <button class="red" onclick="closeScannerModal()" style="height:30px;padding:0 12px;">CERRAR</button>
+      </div>
+      <div id="qr-reader" style="width:100%;min-height:260px;background:#000;border-radius:12px;overflow:hidden;"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <input id="inp-manual-scan" type="text" placeholder="Escribir código manualmente..." style="text-transform:uppercase;" />
+        <button class="primary" onclick="submitManualScan()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ETIQUETA 40x30 -->
+  <div id="modal-label" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;background:#fff;color:#000;max-width:400px;">
+      <div id="qr-hidden" style="position:fixed;left:-9999px;top:-9999px;"></div>
+      <div style="display:inline-block;border:1.5px solid #000;border-radius:4px;overflow:hidden;margin-bottom:10px;line-height:0;">
+        <img id="label-preview-img" style="width:320px;height:240px;display:block;" alt="Etiqueta" />
+      </div>
+      <div id="label-status" style="font-size:11px;color:#475569;font-weight:700;margin-bottom:8px;">Generando etiqueta QR 40×30 mm...</div>
+      <button class="primary full" onclick="printLabelImage()" style="margin-bottom:6px;height:42px;">IMPRIMIR ETIQUETA QR (40×30 MM)</button>
+      <button class="full" onclick="closeLabelModal()" style="background:#0f172a;color:#fff;">CERRAR</button>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURAR PEDIDO -->
+  <div id="modal-config-ticket" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <h3 style="margin:0;font-size:16px;font-weight:900;">CONFIGURAR PEDIDO</h3>
+        <button class="red" onclick="closeConfigTicketModal()" style="height:30px;">✕</button>
+      </div>
+      <div id="config-ticket-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALLE PEDIDO RUTA -->
+  <div id="modal-detalle-ruta" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <h3 style="margin:0;font-size:16px;font-weight:900;">PEDIDO DEL CLIENTE</h3>
+        <button class="red" onclick="closeDetalleRutaModal()" style="height:30px;">✕</button>
+      </div>
+      <div id="detalle-ruta-body"></div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// 0. CONFIGURACIÓN Y CREDENCIALES (IGUAL QUE EN app.py)
+// ============================================================
+const CONFIG_DEFAULTS = {
+  SUPABASE_URL: "https://paajihqqjhuiawjaciwz.supabase.co",
+  SUPABASE_KEY: "sb_publishable_TmkCiYNAeyotsGA1flNNKA__SNtJPVX",
+  SUPABASE_TABLE: "clientes",
+  SUPABASE_PAGOS_TABLE: "adeudos_pagos",
+  LOYVERSE_TOKEN: "13d9288fbc264fb88a8112094407486a",
+  LOGO_ETIQUETA_URL: "https://raw.githubusercontent.com/Montoya100/Pedidos-Frimex/main/logo_etiqueta.png"
+};
+
+const TODOS_LOS_DIAS = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
+const ABREV_DIAS = { LUNES: "LUN", MARTES: "MAR", "MIÉRCOLES": "MIÉ", JUEVES: "JUE", VIERNES: "VIE", "SÁBADO": "SÁB", DOMINGO: "DOM" };
+const ESTILOS_DIAS = {
+  LUNES: "#2563eb", MARTES: "#0d9488", "MIÉRCOLES": "#0284c7",
+  JUEVES: "#7c3aed", VIERNES: "#d97706", "SÁBADO": "#db2777", DOMINGO: "#4f46e5"
+};
+
+const LS_STATE_KEY = "mostacho_tablero_state_v1";
+const LS_CONFIG_KEY = "mostacho_tablero_config_v1";
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function saveJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+let appConfig = Object.assign({
+  colaboradores: ["XOCHITL", "WENDY", "MONICA", "SOCORRO", "MARIA", "FATIMA", "MELISSA"],
+  num_columnas: 5,
+  dias_entrega_activos: ["MIÉRCOLES", "JUEVES", "VIERNES"],
+  sonido_nuevo_ticket: true,
+  clientes_base: [],
+  pin_admin_pagos: "7031",
+  pin_acceso_qr: "0410"
+}, loadJson(LS_CONFIG_KEY, {}));
+
+let state = Object.assign({
+  completados: [],
+  cantidades_al_completar: {},
+  notas_tablero: [],
+  productos_manuales_global: {},
+  tickets_manuales: [],
+  tickets_archivados_pagos: [],
+  tickets_fijados: [],
+  paquetes_tickets: {},
+  paquetes_cargados_tickets: {},
+  paquetes_entregados_tickets: {},
+  codigos_clientes_tickets: {},
+  entregas_ruta_tickets: [],
+  pagos_ruta_tickets: [],
+  abonos_ruta_tickets: {},
+  montos_manuales_tickets: {},
+  orden_ruta_tickets: [],
+  asignaciones_productos: {},
+  urgentes_activos: [],
+  tickets_completados_items: [],
+  titulos_personalizados_tickets: {},
+  notas_personalizadas_tickets: {},
+  dias_entrega_tickets: {},
+  tipos_entrega_tickets: {},
+  hora_corte_utc_iso: null,
+  candado_corte_activo: false,
+  descartar_celebracion: false,
+  descartar_celebracion_tickets: false,
+  tiempos_creacion_manual: {},
+  cantidades_previas_productos: {},
+  respaldo: null
+}, loadJson(LS_STATE_KEY, {}));
+
+if (!state.hora_corte_utc_iso) {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  state.hora_corte_utc_iso = now.toISOString();
+}
+
+// Estado de navegación UI (no persistido)
+let ui = {
+  vista: "TABLERO", // TABLERO | TICKETS | AJUSTES
+  subtab: "GESTION", // GESTION | RUTA | PAGOS
+  ajustesTab: "PEDIDO", // PEDIDO | CLIENTES | TABLERO | SISTEMA
+  pagosUnlocked: false,
+  filtroDiaTickets: "TODOS LOS DÍAS",
+  filtroModTickets: "TODAS LAS MODALIDADES",
+  filtroDiaRuta: "TODOS LOS DÍAS",
+  filtroModRuta: "PEDIDO EN RUTA",
+  soloPendRuta: false,
+  filtroClientesTxt: "",
+  clienteEditCodigo: null,
+  pedidoEnfocado: null,
+  lastScanMsg: null,
+  showPublicRecibo: false,
+  loyverseRecibos: [],
+  idsRecibosConocidos: null,
+  loyverseError: null,
+  lastSyncTime: "SIN RECIBOS",
+  numCamposColab: Math.max(6, appConfig.colaboradores.length)
+};
+
+function persist() {
+  saveJson(LS_CONFIG_KEY, appConfig);
+  saveJson(LS_STATE_KEY, state);
+}
+
+// ============================================================
+// 1. UTILIDADES, TOAST, SONIDO, ICONOS
+// ============================================================
+function showToast(msg, type = "info") {
+  const cont = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  el.className = "toast " + (type === "ok" ? "ok" : (type === "err" ? "err" : ""));
+  el.textContent = msg;
+  cont.appendChild(el);
+  setTimeout(() => { el.remove(); }, 3200);
+}
+
+function beepSound(freqs = [880, 1174.66]) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume();
+    const now = ctx.currentTime;
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.32, now + idx * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14); osc.stop(now + idx * 0.14 + 0.28);
+    });
+  } catch (e) {}
+}
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, s => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[s]));
+}
+
+function normalizeText(str) {
+  return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+}
+
+function formatMoney(n) {
+  return "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getHoraMexicoStr() {
+  try {
+    return new Date().toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  } catch (e) {
+    return new Date().toLocaleTimeString();
+  }
+}
+
+function getDiaSemanaMx() {
+  try {
+    const dayIdx = new Intl.DateTimeFormat("en-US", { timeZone: "America/Mexico_City", weekday: "short" }).format(new Date());
+    const map = { Mon: "LUNES", Tue: "MARTES", Wed: "MIÉRCOLES", Thu: "JUEVES", Fri: "VIERNES", Sat: "SÁBADO", Sun: "DOMINGO" };
+    return map[dayIdx] || "LUNES";
+  } catch (e) { return TODOS_LOS_DIAS[(new Date().getDay() + 6) % 7]; }
+}
+
+function getTicketId(rec, idx) {
+  if (rec && rec.id) return String(rec.id);
+  if (rec && rec.receipt_number) return "num_" + rec.receipt_number;
+  return "idx_" + idx;
+}
+
+function getRecibosActivos() {
+  const corteMs = new Date(state.hora_corte_utc_iso).getTime();
+  const filteredLoy = (ui.loyverseRecibos || []).filter(r => {
+    if (r.cancelled_at) return false;
+    const dStr = r.created_at || r.receipt_date;
+    if (!dStr) return !state.candado_corte_activo;
+    const ms = new Date(dStr).getTime();
+    return state.candado_corte_activo ? ms > corteMs : ms >= corteMs;
+  });
+  const filteredMan = (state.tickets_manuales || []).filter(r => {
+    const dStr = r.created_at || r.receipt_date;
+    if (!dStr) return true;
+    const ms = new Date(dStr).getTime();
+    return state.candado_corte_activo ? ms > corteMs : true;
+  });
+  return [...filteredLoy, ...filteredMan];
+}
+
+function getSupabaseHeaders(extra = {}) {
+  return Object.assign({
+    "apikey": CONFIG_DEFAULTS.SUPABASE_KEY,
+    "Authorization": "Bearer " + CONFIG_DEFAULTS.SUPABASE_KEY,
+    "Content-Type": "application/json",
+    "Prefer": "return=representation"
+  }, extra);
+}
+
+// ============================================================
+// 2. SUPABASE API (CLIENTES Y ADEUDOS/PAGOS)
+// ============================================================
+async function cargarClientesSupabase() {
+  try {
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?select=*`;
+    const resp = await fetch(url, { headers: getSupabaseHeaders() });
+    if (!resp.ok) return null;
+    const rows = await resp.json();
+    if (!Array.isArray(rows)) return null;
+    const map = {};
+    rows.forEach(r => {
+      const cod = String(r.codigo_cliente || r.codigo || "").trim().toUpperCase();
+      const nom = String(r.nombre_cliente || r.nombre || "").trim().toUpperCase();
+      if (!cod || !nom) return;
+      const diaH = String(r.dia_entrega || r.dia_habitual || "").trim().toUpperCase();
+      const modH = String(r.modalidad || r.modalidad_habitual || "PEDIDO EN RUTA").trim().toUpperCase();
+      map[cod] = {
+        codigo: cod,
+        nombre: nom,
+        dia_habitual: TODOS_LOS_DIAS.includes(diaH) ? diaH : "",
+        modalidad_habitual: (modH === "ENTREGA LOCAL" || modH === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA"
+      };
+    });
+    appConfig.clientes_base = Object.values(map).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    persist();
+    return appConfig.clientes_base;
+  } catch (e) { return null; }
+}
+
+async function upsertClienteSupabase(codigo, nombre, dia = "", mod = "PEDIDO EN RUTA", codigoAnterior = null) {
+  try {
+    if (codigoAnterior && codigoAnterior !== codigo) {
+      await eliminarClienteSupabase(codigoAnterior);
+    }
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?on_conflict=codigo_cliente`;
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: getSupabaseHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify({
+        codigo_cliente: codigo.trim().toUpperCase(),
+        nombre_cliente: nombre.trim().toUpperCase(),
+        dia_entrega: dia.trim().toUpperCase(),
+        modalidad: mod.trim().toUpperCase()
+      })
+    });
+    return resp.ok;
+  } catch (e) { return false; }
+}
+
+async function eliminarClienteSupabase(codigo) {
+  try {
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?codigo_cliente=eq.${encodeURIComponent(codigo.trim().toUpperCase())}`;
+    const resp = await fetch(url, { method: "DELETE", headers: getSupabaseHeaders() });
+    return resp.ok;
+  } catch (e) { return false; }
+}
+
+async function cargarPagosSupabase() {
+  try {
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_PAGOS_TABLE}?select=*`;
+    const resp = await fetch(url, { headers: getSupabaseHeaders() });
+    if (!resp.ok) return null;
+    const rows = await resp.json();
+    if (!Array.isArray(rows)) return null;
+    const archIds = new Set(state.tickets_archivados_pagos.map(t => String(t.id || "").trim()));
+    rows.forEach(rp => {
+      const tid = String(rp.ticket_id || "").trim();
+      if (!tid) return;
+      if (rp.pagado) {
+        if (!state.pagos_ruta_tickets.includes(tid)) state.pagos_ruta_tickets.push(tid);
+      } else {
+        state.pagos_ruta_tickets = state.pagos_ruta_tickets.filter(x => x !== tid);
+      }
+      const ab = Number(rp.abonado || 0);
+      if (ab > 0) state.abonos_ruta_tickets[tid] = ab; else delete state.abonos_ruta_tickets[tid];
+      const mt = Number(rp.monto_total || 0);
+      if (mt > 0) state.montos_manuales_tickets[tid] = mt;
+      const cli = String(rp.cliente || "").trim().toUpperCase();
+      const cod = String(rp.codigo_cliente || "").trim().toUpperCase();
+      const dia = String(rp.dia_entrega || "").trim().toUpperCase();
+      const folio = String(rp.folio || tid).trim();
+      if (cli && !state.titulos_personalizados_tickets[tid]) state.titulos_personalizados_tickets[tid] = cli;
+      if (cod && !state.codigos_clientes_tickets[tid]) state.codigos_clientes_tickets[tid] = cod;
+      if (dia && !state.dias_entrega_tickets[tid]) state.dias_entrega_tickets[tid] = dia;
+      if (!archIds.has(tid)) {
+        state.tickets_archivados_pagos.push({
+          id: tid, receipt_number: folio, customer_name: cli || `PEDIDO #${folio}`,
+          total_money: mt, line_items: [], es_manual: true
+        });
+        archIds.add(tid);
+      }
+    });
+    persist();
+    return rows.length;
+  } catch (e) { return null; }
+}
+
+async function upsertPagoSupabase(ticketId, folio = "", cliente = "", codigoCliente = "", diaEntrega = "", montoTotal = 0, abonado = 0, pagado = false) {
+  try {
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_PAGOS_TABLE}?on_conflict=ticket_id`;
+    await fetch(url, {
+      method: "POST",
+      headers: getSupabaseHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify({
+        ticket_id: String(ticketId),
+        folio: String(folio || ""),
+        cliente: String(cliente || "").trim().toUpperCase(),
+        codigo_cliente: String(codigoCliente || "").trim().toUpperCase(),
+        dia_entrega: String(diaEntrega || "").trim().toUpperCase(),
+        monto_total: Number(montoTotal || 0),
+        abonado: Number(abonado || 0),
+        pagado: Boolean(pagado),
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (e) {}
+}
+
+function buscarClienteBase(codigo = "", nombre = "") {
+  const cClean = String(codigo || "").trim().toUpperCase();
+  const nClean = String(nombre || "").trim().toUpperCase();
+  if (cClean) {
+    const m = appConfig.clientes_base.find(c => c.codigo === cClean);
+    if (m) return m;
+  }
+  if (nClean) {
+    const m = appConfig.clientes_base.find(c => c.nombre === nClean);
+    if (m) return m;
+  }
+  return null;
+}
+
+// ============================================================
+// 3. LOYVERSE API (POLLING SEGURO CON MANEJO DE CORS)
+// ============================================================
+async function fetchLoyverseReceipts() {
+  try {
+    const minStr = new Date(state.hora_corte_utc_iso).toISOString().split(".")[0] + "Z";
+    const url = `https://api.loyverse.com/v1.0/receipts?created_at_min=${encodeURIComponent(minStr)}&limit=250`;
+    const resp = await fetch(url, {
+      headers: {
+        "Authorization": "Bearer " + CONFIG_DEFAULTS.LOYVERSE_TOKEN,
+        "Content-Type": "application/json"
+      }
+    });
+    if (!resp.ok) {
+      ui.loyverseError = `Loyverse HTTP ${resp.status}`;
+      return;
+    }
+    const data = await resp.json();
+    ui.loyverseError = null;
+    ui.loyverseRecibos = data.receipts || [];
+    const activos = getRecibosActivos();
+    const idsActuales = new Set(activos.map((r, i) => getTicketId(r, i)));
+    if (ui.idsRecibosConocidos === null) {
+      ui.idsRecibosConocidos = idsActuales;
+    } else {
+      let hayNuevo = false;
+      idsActuales.forEach(id => { if (!ui.idsRecibosConocidos.has(id)) hayNuevo = true; });
+      if (hayNuevo && appConfig.sonido_nuevo_ticket) {
+        beepSound();
+        showToast("Nuevo pedido recibido", "ok");
+        state.descartar_celebracion_tickets = false;
+      }
+      ui.idsRecibosConocidos = idsActuales;
+    }
+    let lastDt = null;
+    ui.loyverseRecibos.forEach(r => {
+      const ds = r.created_at || r.receipt_date;
+      if (ds) {
+        const dt = new Date(ds);
+        if (!lastDt || dt > lastDt) lastDt = dt;
+      }
+    });
+    if (lastDt) {
+      ui.lastSyncTime = lastDt.toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour12: false });
+    }
+  } catch (e) {
+    ui.loyverseError = "CORS/Red al leer Loyverse directo";
+  }
+}
+
+// ============================================================
+// 4. LÓGICA DE PEDIDOS, TABLERO, RUTA Y PAGOS
+// ============================================================
+function extraerPedidoConfigurado(rec, idx) {
+  const tid = getTicketId(rec, idx);
+  const custApi = rec.customer_name || (rec.customer && rec.customer.name) || "";
+  const alias = state.titulos_personalizados_tickets[tid] || "";
+  const nombre = alias || String(custApi).trim().toUpperCase();
+  const cliMatch = buscarClienteBase(state.codigos_clientes_tickets[tid] || "", nombre);
+  const codigoCli = state.codigos_clientes_tickets[tid] || (cliMatch ? cliMatch.codigo : "");
+  const dia = state.dias_entrega_tickets[tid] || "";
+  const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
+  const modalidad = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
+  if (!nombre || !dia) return null;
+
+  const folio = rec.receipt_number || "S/N";
+  const nota = state.notas_personalizadas_tickets[tid] || String(rec.note || rec.comment || "").trim().toUpperCase();
+  const paquetes = Number(state.paquetes_tickets[tid] || 1);
+  const paqCargados = Math.min(paquetes, Number(state.paquetes_cargados_tickets[tid] || 0));
+  const entregado = state.entregas_ruta_tickets.includes(tid);
+  const paqEntregados = entregado ? paquetes : Math.min(paquetes, Number(state.paquetes_entregados_tickets[tid] || 0));
+  const montoApi = Number(rec.total_money || 0);
+  const montoMan = Number(state.montos_manuales_tickets[tid] || 0);
+  const monto = montoApi > 0 ? montoApi : montoMan;
+  const abonadoRaw = Number(state.abonos_ruta_tickets[tid] || 0);
+  const pagado = state.pagos_ruta_tickets.includes(tid);
+  const abonado = (pagado && monto > 0 && abonadoRaw < monto) ? monto : abonadoRaw;
+  const saldoRestante = Math.max(0, monto - abonado);
+
+  return { idxOriginal: idx, ticket_id: tid, folio, cliente: nombre, codigo_cliente: codigoCli, dia, modalidad, paquetes, paquetes_cargados: paqCargados, paquetes_entregados: paqEntregados, monto, abonado, saldo_restante: saldoRestante, nota, entregado, pagado };
+}
+
+function getLineItemName(item) {
+  const nom = item.item_name || "Producto";
+  let v = item.variant_name;
+  if (!v || v === "Default") v = item.option_values || "";
+  if (Array.isArray(v)) v = v.map(x => (x && x.name) ? x.name : x).join(" / ");
+  else if (typeof v === "object" && v) v = v.name || "";
+  const vStr = (v && v !== "Default" && String(v).trim()) ? ` (${v})` : "";
+  return nom + vStr;
+}
+
+function getConteoProductos(recibos) {
+  const conteo = {};
+  const infinitos = new Set();
+  recibos.forEach(r => {
+    (r.line_items || []).forEach(it => {
+      const full = getLineItemName(it);
+      const q = Number(it.quantity || 0);
+      conteo[full] = (conteo[full] || 0) + q;
+    });
+  });
+  const nowSec = Date.now() / 1000;
+  Object.entries(state.productos_manuales_global).forEach(([prod, datos]) => {
+    const isObj = datos && typeof datos === "object";
+    const cant = isObj ? Number(datos.cantidad || 1) : Number(datos || 1);
+    const isInf = isObj ? Boolean(datos.infinito) : false;
+    const isUrg = isObj ? Boolean(datos.urgente) : false;
+    if (!state.tiempos_creacion_manual[prod]) state.tiempos_creacion_manual[prod] = nowSec;
+    if (isInf) { conteo[prod] = 1; infinitos.add(prod); }
+    else conteo[prod] = (conteo[prod] || 0) + cant;
+    if (isUrg && !state.urgentes_activos.includes(prod)) state.urgentes_activos.push(prod);
+  });
+  Object.entries(conteo).forEach(([prod, cant]) => {
+    const prev = state.cantidades_previas_productos[prod];
+    if (prev === undefined) {
+      if (!state.tiempos_creacion_manual[prod]) state.tiempos_creacion_manual[prod] = nowSec;
+      state.cantidades_previas_productos[prod] = cant;
+    } else if (cant > prev) {
+      state.tiempos_creacion_manual[prod] = nowSec;
+      state.cantidades_previas_productos[prod] = cant;
+    } else if (cant < prev) {
+      state.cantidades_previas_productos[prod] = cant;
+    }
+    if (state.completados.includes(prod) && !infinitos.has(prod)) {
+      const marcada = Number(state.cantidades_al_completar[prod] ?? cant);
+      if (cant > marcada) state.completados = state.completados.filter(x => x !== prod);
+    }
+  });
+  return { conteo, infinitos };
+}
+
+// Acciones de estado
+function setVista(v) { ui.vista = v; render(); }
+function setSubtab(s) { ui.vista = "TICKETS"; ui.subtab = s; render(); }
+function setAjustesTab(t) { ui.ajustesTab = t; render(); }
+
+function toggleProductoCompletado(prod, cantMostrar) {
+  if (state.completados.includes(prod)) {
+    state.completados = state.completados.filter(x => x !== prod);
+    delete state.cantidades_al_completar[prod];
+  } else {
+    state.completados.push(prod);
+    state.cantidades_al_completar[prod] = Number(state.cantidades_al_completar[prod] || 0) + Number(cantMostrar || 1);
+  }
+  state.descartar_celebracion = false;
+  persist(); render();
+}
+
+function asignarColaborador(prod, colab) {
+  if (!colab || colab === "NINGUNO") delete state.asignaciones_productos[prod];
+  else state.asignaciones_productos[prod] = colab;
+  persist(); render();
+}
+
+function toggleTicketItem(uid) {
+  if (state.tickets_completados_items.includes(uid)) {
+    state.tickets_completados_items = state.tickets_completados_items.filter(x => x !== uid);
+  } else {
+    state.tickets_completados_items.push(uid);
+  }
+  state.descartar_celebracion_tickets = false;
+  persist(); render();
+}
+
+function toggleUrgente(prod) {
+  if (state.urgentes_activos.includes(prod)) {
+    state.urgentes_activos = state.urgentes_activos.filter(x => x !== prod);
+    showToast(`Urgente retirado de ${prod}`);
+  } else {
+    state.urgentes_activos.push(prod);
+    showToast(`¡${prod} marcado como URGENTE!`, "err");
+  }
+  persist(); render();
+}
+
+function toggleFijarTicket(tid) {
+  if (state.tickets_fijados.includes(tid)) {
+    state.tickets_fijados = state.tickets_fijados.filter(x => x !== tid);
+    showToast("Pedido desfijado");
+  } else {
+    state.tickets_fijados.push(tid);
+    showToast("Pedido fijado arriba", "ok");
+  }
+  persist(); render();
+}
+
+function ciclarPaquetesTicket(tid) {
+  const actual = Number(state.paquetes_tickets[tid] || 1);
+  const sig = actual >= 6 ? 1 : actual + 1;
+  state.paquetes_tickets[tid] = sig;
+  if (Number(state.paquetes_cargados_tickets[tid] || 0) > sig) state.paquetes_cargados_tickets[tid] = sig;
+  if (Number(state.paquetes_entregados_tickets[tid] || 0) > sig) state.paquetes_entregados_tickets[tid] = sig;
+  persist(); showToast(`Pedido marcado en ${sig} paq(s).`); render();
+}
+
+function toggleEntregaRuta(tid) {
+  const total = Number(state.paquetes_tickets[tid] || 1);
+  if (state.entregas_ruta_tickets.includes(tid)) {
+    state.entregas_ruta_tickets = state.entregas_ruta_tickets.filter(x => x !== tid);
+    state.paquetes_entregados_tickets[tid] = 0;
+    showToast("Entrega marcada como pendiente");
+  } else {
+    state.entregas_ruta_tickets.push(tid);
+    state.paquetes_entregados_tickets[tid] = total;
+    showToast("Parada marcada como entregada", "ok");
+  }
+  persist(); render();
+}
+
+function togglePagoRuta(tid) {
+  let pagado = false;
+  if (state.pagos_ruta_tickets.includes(tid)) {
+    state.pagos_ruta_tickets = state.pagos_ruta_tickets.filter(x => x !== tid);
+    showToast("Marcado como PAGO PENDIENTE");
+  } else {
+    state.pagos_ruta_tickets.push(tid);
+    pagado = true;
+    showToast("Pedido marcado como PAGADO", "ok");
+  }
+  upsertPagoSupabase(
+    tid, "", state.titulos_personalizados_tickets[tid] || "",
+    state.codigos_clientes_tickets[tid] || "", state.dias_entrega_tickets[tid] || "",
+    state.montos_manuales_tickets[tid] || 0, state.abonos_ruta_tickets[tid] || 0, pagado
+  );
+  persist(); render();
+}
+
+function registrarAbono(tid, montoTotal) {
+  const inp = document.getElementById("inp-abono-" + tid);
+  const ab = parseFloat(inp ? inp.value : 0) || 0;
+  if (ab <= 0) { showToast("Ingresa un abono mayor a $0", "err"); return; }
+  const prev = Number(state.abonos_ruta_tickets[tid] || 0);
+  const nuevo = Math.round((prev + ab) * 100) / 100;
+  state.abonos_ruta_tickets[tid] = nuevo;
+  let pagado = false;
+  if (montoTotal > 0 && nuevo >= montoTotal) {
+    if (!state.pagos_ruta_tickets.includes(tid)) state.pagos_ruta_tickets.push(tid);
+    pagado = true;
+    showToast("¡Liquidado! Pedido PAGADO", "ok");
+  } else {
+    state.pagos_ruta_tickets = state.pagos_ruta_tickets.filter(x => x !== tid);
+    showToast(`Abono acumulado: ${formatMoney(nuevo)}`, "ok");
+  }
+  upsertPagoSupabase(
+    tid, "", state.titulos_personalizados_tickets[tid] || "",
+    state.codigos_clientes_tickets[tid] || "", state.dias_entrega_tickets[tid] || "",
+    montoTotal, nuevo, pagado
+  );
+  persist(); render();
+}
+
+function moverParadaRuta(tid, dir, visibleIds) {
+  visibleIds.forEach(id => { if (!state.orden_ruta_tickets.includes(id)) state.orden_ruta_tickets.push(id); });
+  const pos = visibleIds.indexOf(tid);
+  const newPos = pos + dir;
+  if (pos < 0 || newPos < 0 || newPos >= visibleIds.length) return;
+  const vecino = visibleIds[newPos];
+  const ia = state.orden_ruta_tickets.indexOf(tid);
+  const ib = state.orden_ruta_tickets.indexOf(vecino);
+  [state.orden_ruta_tickets[ia], state.orden_ruta_tickets[ib]] = [state.orden_ruta_tickets[ib], state.orden_ruta_tickets[ia]];
+  persist(); render();
+}
+
+function borrarTodo() {
+  state.respaldo = JSON.parse(JSON.stringify(state));
+  state.completados = [];
+  state.cantidades_al_completar = {};
+  state.productos_manuales_global = {};
+  state.tickets_manuales = [];
+  state.tickets_fijados = [];
+  state.paquetes_cargados_tickets = {};
+  state.paquetes_entregados_tickets = {};
+  state.entregas_ruta_tickets = [];
+  state.orden_ruta_tickets = [];
+  state.asignaciones_productos = {};
+  state.urgentes_activos = [];
+  state.tickets_completados_items = [];
+  state.notas_tablero = [];
+  state.tiempos_creacion_manual = {};
+  state.cantidades_previas_productos = {};
+  state.descartar_celebracion = false;
+  state.descartar_celebracion_tickets = false;
+  state.hora_corte_utc_iso = new Date().toISOString();
+  state.candado_corte_activo = true;
+  ui.idsRecibosConocidos = new Set();
+  persist();
+  showToast("Tablero limpio (Pagos blindados)", "ok");
+  render();
+}
+
+function restaurarEstado() {
+  if (!state.respaldo) { showToast("Sin respaldo previo disponible", "err"); return; }
+  const backup = state.respaldo;
+  state = Object.assign({}, backup, { respaldo: null });
+  ui.idsRecibosConocidos = null;
+  persist();
+  showToast("Tablero restaurado correctamente", "ok");
+  render();
+}
+
+// ============================================================
+// 5. MODALES: ESCÁNER, ETIQUETA 40x30, CONFIGURAR PEDIDO, DETALLE RUTA
+// ============================================================
+let html5Qr = null;
+let scanMode = "CARGAR_A_RUTA";
+let scanTargetTid = "";
+
+function openScannerModal(mode, tid = "", title = "ESCÁNER") {
+  scanMode = mode; scanTargetTid = tid;
+  document.getElementById("scan-mode-badge").textContent = title || mode;
+  document.getElementById("cam-status").textContent = "Iniciando cámara...";
+  document.getElementById("inp-manual-scan").value = "";
+  document.getElementById("modal-scanner").classList.add("open");
+  setTimeout(() => {
+    if (typeof Html5Qrcode === "undefined") {
+      document.getElementById("cam-status").textContent = "Usa lectura manual";
+      return;
+    }
+    html5Qr = new Html5Qrcode("qr-reader");
+    html5Qr.start(
+      { facingMode: "environment" },
+      { fps: 12, qrbox: { width: 240, height: 150 } },
+      decoded => { handleScanResult(decoded); },
+      () => {}
+    ).then(() => {
+      document.getElementById("cam-status").textContent = "Apunta al código QR o de barras";
+    }).catch(() => {
+      document.getElementById("cam-status").textContent = "Cámara no disponible · Usa manual";
+    });
+  }, 150);
+}
+
+function closeScannerModal() {
+  document.getElementById("modal-scanner").classList.remove("open");
+  if (html5Qr) {
+    html5Qr.stop().catch(() => {});
+    html5Qr = null;
+  }
+}
+
+function submitManualScan() {
+  const val = document.getElementById("inp-manual-scan").value;
+  handleScanResult(val);
+}
+
+function handleScanResult(codeRaw) {
+  const cod = String(codeRaw || "").trim().toUpperCase();
+  if (!cod) return;
+  beepSound([987.77, 1318.51]);
+  closeScannerModal();
+  const recibos = getRecibosActivos();
+  const cliBase = buscarClienteBase(cod, "");
+  const nomBase = cliBase ? cliBase.nombre : "";
+
+  let recTarget = null; let tidTarget = "";
+  if (scanTargetTid) {
+    const idx = recibos.findIndex((r, i) => getTicketId(r, i) === scanTargetTid);
+    if (idx >= 0) { recTarget = recibos[idx]; tidTarget = scanTargetTid; }
+  }
+  if (!recTarget) {
+    for (let i = 0; i < recibos.length; i++) {
+      const r = recibos[i]; const tid = getTicketId(r, i);
+      const codCur = String(state.codigos_clientes_tickets[tid] || "").toUpperCase();
+      const nomCur = String(state.titulos_personalizados_tickets[tid] || r.customer_name || "").toUpperCase();
+      const folCur = String(r.receipt_number || "").toUpperCase();
+      if (codCur === cod || (nomBase && nomCur === nomBase) || nomCur === cod || folCur === cod) {
+        recTarget = r; tidTarget = tid; break;
+      }
+    }
+  }
+  if (!recTarget) {
+    ui.lastScanMsg = { type: "err", text: `No se encontró pedido activo para ${cod}` };
+    showToast(ui.lastScanMsg.text, "err");
+    render(); return;
+  }
+
+  state.codigos_clientes_tickets[tidTarget] = cod;
+  if (cliBase) state.titulos_personalizados_tickets[tidTarget] = cliBase.nombre;
+  if (!state.dias_entrega_tickets[tidTarget]) {
+    const hoy = getDiaSemanaMx();
+    state.dias_entrega_tickets[tidTarget] = (cliBase && cliBase.dia_habitual) || (appConfig.dias_entrega_activos.includes(hoy) ? hoy : appConfig.dias_entrega_activos[0]);
+  }
+  state.tipos_entrega_tickets[tidTarget] = "PEDIDO EN RUTA";
+  const totPaq = Number(state.paquetes_tickets[tidTarget] || 1);
+  if (scanMode === "CARGAR_A_RUTA") state.paquetes_cargados_tickets[tidTarget] = totPaq;
+
+  state.orden_ruta_tickets = [tidTarget, ...state.orden_ruta_tickets.filter(x => x !== tidTarget)];
+  ui.pedidoEnfocado = {
+    ticket_id: tidTarget,
+    cliente: state.titulos_personalizados_tickets[tidTarget] || recTarget.customer_name || `PEDIDO #${recTarget.receipt_number}`,
+    codigo: cod,
+    folio: recTarget.receipt_number || "S/N",
+    dia: state.dias_entrega_tickets[tidTarget],
+    total_paq: totPaq
+  };
+  ui.lastScanMsg = { type: "ok", text: `Pedido ubicado en #1: ${ui.pedidoEnfocado.cliente} [${cod}]` };
+  ui.vista = "TICKETS"; ui.subtab = "RUTA";
+  persist();
+  showToast(ui.lastScanMsg.text, "ok");
+  render();
+}
+
+// ETIQUETA 40x30 MM
+let labelDataUrl = "";
+function openLabelModal(cliente, codigo) {
+  const cod = String(codigo || "CLIENTE").trim().toUpperCase();
+  const nom = String(cliente || cod).trim().toUpperCase();
+  document.getElementById("modal-label").classList.add("open");
+  document.getElementById("label-status").textContent = "Generando etiqueta QR 40×30 mm...";
+  labelDataUrl = "";
+
+  const hidden = document.getElementById("qr-hidden");
+  hidden.innerHTML = "";
+  const url = new URL(window.location.href);
+  url.search = ""; url.searchParams.set("ver", cod);
+
+  const renderCanvas = (logoImg, qrSource) => {
+    const W = 1890, H = 1417;
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+      const ratio = Math.min((W - 120) / logoImg.naturalWidth, 180 / logoImg.naturalHeight);
+      const dw = logoImg.naturalWidth * ratio, dh = logoImg.naturalHeight * ratio;
+      ctx.drawImage(logoImg, (W - dw) / 2, 10, dw, dh);
+    } else {
+      ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.font = "900 100px Arial"; ctx.fillText("FRIMEX", W / 2, 100);
+    }
+    ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    let fs = 130;
+    while (fs > 58) { ctx.font = `900 ${fs}px Arial`; if (ctx.measureText(nom).width <= W - 100) break; fs -= 6; }
+    ctx.fillText(nom, W / 2, 290);
+    if (qrSource) ctx.drawImage(qrSource, (W - 620) / 2, 400, 620, 620);
+    ctx.font = "900 100px monospace";
+    ctx.fillText(cod, W / 2, 1135);
+    labelDataUrl = canvas.toDataURL("image/png");
+    document.getElementById("label-preview-img").src = labelDataUrl;
+    document.getElementById("label-status").textContent = "40×30 mm · QR único listo";
+  };
+
+  new QRCode(hidden, { text: url.toString(), width: 620, height: 620, colorDark: "#000", colorLight: "#fff", correctLevel: QRCode.CorrectLevel.M });
+  setTimeout(() => {
+    const qrCanvas = hidden.querySelector("canvas") || hidden.querySelector("img");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => renderCanvas(img, qrCanvas);
+    img.onerror = () => renderCanvas(null, qrCanvas);
+    img.src = CONFIG_DEFAULTS.LOGO_ETIQUETA_URL;
+  }, 120);
+}
+function closeLabelModal() { document.getElementById("modal-label").classList.remove("open"); }
+function printLabelImage() {
+  if (!labelDataUrl) return;
+  const w = window.open("", "_blank");
+  if (!w) { window.print(); return; }
+  w.document.write(`<html><head><style>@page{size:40mm 30mm;margin:0;}html,body{margin:0;padding:0;}img{width:40mm;height:30mm;display:block;}</style></head><body><img src="${labelDataUrl}" onload="setTimeout(()=>{window.print();window.close();},150)"/></body></html>`);
+  w.document.close();
+}
+
+// CONFIGURAR TICKET MODAL
+function openConfigTicketModal(tid, defaultCliente, defaultCod, defaultDia, defaultMod, defaultPaq, defaultNota) {
+  const diasOpts = ["SIN ASIGNAR", ...appConfig.dias_entrega_activos].map(d => `<option value="${d}" ${d === defaultDia ? "selected" : ""}>${d}</option>`).join("");
+  const cliOpts = [`<option value="">MANUAL / SIN SELECCIONAR</option>`, ...appConfig.clientes_base.map(c => `<option value="${escapeHtml(c.codigo)}" ${c.codigo === defaultCod ? "selected" : ""}>${escapeHtml(c.codigo)} · ${escapeHtml(c.nombre)}</option>`)].join("");
+  document.getElementById("config-ticket-body").innerHTML = `
+    <div style="margin-bottom:10px;">
+      <label>Buscar cliente (autorellenar):</label>
+      <select id="cfg-cli-select" onchange="autofillConfigTicket(this.value)">${cliOpts}</select>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div><label>Día de entrega:</label><select id="cfg-dia">${diasOpts}</select></div>
+      <div><label>Modalidad:</label>
+        <select id="cfg-mod">
+          <option value="PEDIDO EN RUTA" ${defaultMod === "PEDIDO EN RUTA" ? "selected" : ""}>PEDIDO EN RUTA</option>
+          <option value="PASAR A RECOGER" ${defaultMod === "PASAR A RECOGER" ? "selected" : ""}>PASAR A RECOGER</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div><label>Paquetes:</label><input id="cfg-paq" type="number" min="1" max="50" value="${defaultPaq}" /></div>
+      <div><label>Código:</label><input id="cfg-cod" type="text" value="${escapeHtml(defaultCod)}" /></div>
+    </div>
+    <div style="margin-bottom:10px;"><label>Cliente:</label><input id="cfg-nom" type="text" value="${escapeHtml(defaultCliente)}" /></div>
+    <div style="margin-bottom:14px;"><label>Nota:</label><input id="cfg-nota" type="text" value="${escapeHtml(defaultNota)}" /></div>
+    <button class="primary full" style="height:42px;" onclick="saveConfigTicket('${escapeHtml(tid)}')">GUARDAR</button>
+  `;
+  document.getElementById("modal-config-ticket").classList.add("open");
+}
+function autofillConfigTicket(cod) {
+  const c = buscarClienteBase(cod, "");
+  if (!c) return;
+  document.getElementById("cfg-cod").value = c.codigo;
+  document.getElementById("cfg-nom").value = c.nombre;
+  if (c.dia_habitual) document.getElementById("cfg-dia").value = c.dia_habitual;
+  if (c.modalidad_habitual) document.getElementById("cfg-mod").value = c.modalidad_habitual;
+}
+function saveConfigTicket(tid) {
+  const cod = document.getElementById("cfg-cod").value.trim().toUpperCase();
+  const nom = document.getElementById("cfg-nom").value.trim().toUpperCase();
+  const dia = document.getElementById("cfg-dia").value;
+  const mod = document.getElementById("cfg-mod").value;
+  const paq = Math.max(1, parseInt(document.getElementById("cfg-paq").value) || 1);
+  const nota = document.getElementById("cfg-nota").value.trim().toUpperCase();
+
+  state.paquetes_tickets[tid] = paq;
+  if (cod) state.codigos_clientes_tickets[tid] = cod; else delete state.codigos_clientes_tickets[tid];
+  if (nom) state.titulos_personalizados_tickets[tid] = nom; else delete state.titulos_personalizados_tickets[tid];
+  if (dia && dia !== "SIN ASIGNAR") state.dias_entrega_tickets[tid] = dia; else delete state.dias_entrega_tickets[tid];
+  state.tipos_entrega_tickets[tid] = mod;
+  if (nota) state.notas_personalizadas_tickets[tid] = nota; else delete state.notas_personalizadas_tickets[tid];
+
+  persist();
+  closeConfigTicketModal();
+  showToast("Datos guardados", "ok");
+  render();
+}
+function closeConfigTicketModal() { document.getElementById("modal-config-ticket").classList.remove("open"); }
+
+// DETALLE PEDIDO RUTA MODAL
+function openDetalleRutaModal(tid) {
+  const recibos = getRecibosActivos();
+  const rec = recibos.find((r, i) => getTicketId(r, i) === tid);
+  const nom = state.titulos_personalizados_tickets[tid] || (rec ? rec.customer_name : "") || "PEDIDO";
+  const cod = state.codigos_clientes_tickets[tid] || "";
+  const fol = rec ? rec.receipt_number || "S/N" : "S/N";
+  const dia = state.dias_entrega_tickets[tid] || "";
+  const totPaq = Number(state.paquetes_tickets[tid] || 1);
+  const ent = state.entregas_ruta_tickets.includes(tid);
+  const pag = state.pagos_ruta_tickets.includes(tid);
+  const itemsHtml = (rec && rec.line_items || []).map(it =>
+    `<div style="background:#121827;border-radius:9px;padding:7px 11px;margin-bottom:5px;font-size:13px;font-weight:900;">
+      <span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${Number(it.quantity||1)}X</span> ${escapeHtml(getLineItemName(it).toUpperCase())}
+    </div>`
+  ).join("") || `<div style="color:#94a3b8;font-size:12px;">Sin artículos detallados.</div>`;
+
+  document.getElementById("detalle-ruta-body").innerHTML = `
+    <div style="background:#1e3a8a;border-radius:14px;padding:14px;margin-bottom:12px;">
+      <div style="font-size:10.5px;font-weight:900;color:#7dd3fc;">PEDIDO #${escapeHtml(fol)}</div>
+      <div style="font-size:20px;font-weight:900;margin:4px 0 8px 0;">${escapeHtml(nom)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${cod ? `<span class="pill pill-code">COD: ${escapeHtml(cod)}</span>` : ""}
+        ${dia ? `<span class="pill pill-dia">${escapeHtml(dia)}</span>` : ""}
+        <span class="pill pill-paq">${totPaq} PAQ(S)</span>
+        <span class="pill ${pag ? "pill-pagado" : "pill-debe"}">${pag ? "✓ PAGADO" : "PAGO PENDIENTE"}</span>
+      </div>
+    </div>
+    <div style="margin-bottom:12px;">${itemsHtml}</div>
+    <div class="grid-2">
+      <button class="${ent ? "" : "green"}" onclick="toggleEntregaRuta('${escapeHtml(tid)}');openDetalleRutaModal('${escapeHtml(tid)}')">${ent ? "✓ ENTREGADO" : "MARCAR ENTREGADO"}</button>
+      <button class="${pag ? "" : "primary"}" onclick="togglePagoRuta('${escapeHtml(tid)}');openDetalleRutaModal('${escapeHtml(tid)}')">${pag ? "✓ PAGADO" : "MARCAR PAGADO"}</button>
+    </div>
+  `;
+  document.getElementById("modal-detalle-ruta").classList.add("open");
+}
+function closeDetalleRutaModal() { document.getElementById("modal-detalle-ruta").classList.remove("open"); }
+
+// ============================================================
+// 6. RENDERIZADO DE VISTAS
+// ============================================================
+function renderPublicQR(codRaw) {
+  const cod = String(codRaw || "").trim().toUpperCase();
+  const recibos = getRecibosActivos();
+  const cli = buscarClienteBase(cod, "");
+  const nomBase = cli ? cli.nombre : "";
+  const matches = [];
+  recibos.forEach((r, i) => {
+    const tid = getTicketId(r, i);
+    const rCod = String(state.codigos_clientes_tickets[tid] || "").toUpperCase();
+    const rNom = String(state.titulos_personalizados_tickets[tid] || r.customer_name || "").toUpperCase();
+    const rFol = String(r.receipt_number || "").toUpperCase();
+    if (rCod === cod || (nomBase && rNom === nomBase) || rNom === cod || rFol === cod) {
+      matches.push({ tid, r, nom: rNom, fol: rFol });
+    }
+  });
+
+  let html = `<div class="pub-wrap">
+    <div style="text-align:center;margin-bottom:14px;">
+      <div style="font-size:20px;font-weight:900;letter-spacing:1px;">MOSTACHO BOTANAS</div>
+      <div style="font-size:11px;font-weight:900;color:#94a3b8;margin-top:4px;">CONSULTA DE PEDIDO · ${escapeHtml(cod)}</div>
+    </div>`;
+
+  if (matches.length === 0) {
+    html += `<div class="pub-card" style="text-align:center;">
+      <div style="font-size:18px;font-weight:900;margin-bottom:6px;">${escapeHtml(nomBase || "CÓDIGO " + cod)}</div>
+      <div style="font-size:13px;color:#94a3b8;">No hay un pedido activo en este momento para este código.</div>
+    </div>`;
+  } else {
+    matches.forEach(m => {
+      const ent = state.entregas_ruta_tickets.includes(m.tid);
+      const carg = Number(state.paquetes_cargados_tickets[m.tid] || 0);
+      const tot = Number(m.r.total_money || state.montos_manuales_tickets[m.tid] || 0);
+      const stTxt = ent ? "✓ ENTREGADO" : (carg > 0 ? "EN RUTA" : "EN PREPARACIÓN");
+      const stBg = ent ? "#15803d" : (carg > 0 ? "#ea580c" : "#0077ed");
+      html += `<div class="pub-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span class="pill" style="background:${stBg};color:#fff;">${stTxt}</span>
+          <span class="pill pill-dia">${escapeHtml(state.dias_entrega_tickets[m.tid] || "")}</span>
+        </div>
+        <div style="font-size:20px;font-weight:900;">${escapeHtml(m.nom || nomBase || cod)}</div>
+        <div style="font-size:11.5px;color:#94a3b8;margin:4px 0 10px 0;">PEDIDO #${escapeHtml(m.fol || "S/N")}</div>
+        ${ui.showPublicRecibo ? `<div style="background:#0b0f19;padding:8px 12px;border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>TOTAL:</span><strong style="color:#4ade80;font-family:'JetBrains Mono',monospace;">${formatMoney(tot)}</strong></div>` : ""}
+        ${(m.r.line_items || []).map(it => `<div class="pub-item"><span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${Number(it.quantity||1)}X</span> ${escapeHtml(getLineItemName(it).toUpperCase())}</div>`).join("")}
+      </div>`;
+    });
+    html += `<button class="full primary" onclick="ui.showPublicRecibo=!ui.showPublicRecibo;render()" style="margin-bottom:10px;">${ui.showPublicRecibo ? "OCULTAR RECIBO" : "MOSTRAR RECIBO"}</button>`;
+  }
+  html += `<div class="panel">
+    <label>Acceso Equipo (PIN):</label>
+    <div style="display:flex;gap:8px;">
+      <input id="inp-pin-qr-pub" type="password" placeholder="••••" />
+      <button class="primary" onclick="entrarDesdeQrPin('${escapeHtml(cod)}')">ENTRAR</button>
+    </div>
+  </div></div>`;
+  document.getElementById("app").innerHTML = html;
+}
+
+function entrarDesdeQrPin(cod) {
+  const pin = document.getElementById("inp-pin-qr-pub").value.trim();
+  if (pin === String(appConfig.pin_acceso_qr || "0410").trim()) {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("ver");
+    window.history.replaceState({}, "", u.toString());
+    scanMode = "ENTREGAR"; scanTargetTid = "";
+    handleScanResult(cod);
+  } else {
+    showToast("PIN incorrecto", "err");
+  }
+}
+
+function render() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const verParam = urlParams.get("ver");
+  if (verParam) {
+    renderPublicQR(verParam);
+    return;
+  }
+
+  const recibos = getRecibosActivos();
+  const { conteo, infinitos } = getConteoProductos(recibos);
+  const ahoraSec = Date.now() / 1000;
+
+  // Métricas
+  let piezasTotales = 0, piezasPendientes = 0;
+  Object.entries(conteo).forEach(([prod, cant]) => {
+    if (infinitos.has(prod)) {
+      piezasTotales += 1;
+      if (!state.completados.includes(prod)) piezasPendientes += 1;
+    } else {
+      piezasTotales += cant;
+      const marc = Number(state.cantidades_al_completar[prod] || 0);
+      if (state.completados.includes(prod)) piezasPendientes += Math.max(0, cant - marc);
+      else piezasPendientes += Math.max(0, cant - marc);
+    }
+  });
+  const piezasCompletadas = Math.max(0, piezasTotales - piezasPendientes);
+  const pct = piezasTotales > 0 ? Math.round((piezasCompletadas / piezasTotales) * 100) : 100;
+
+  // Notas banner
+  const notas = (state.notas_tablero || []).filter(n => n && n.trim());
+  let notaBannerHtml = "";
+  if (notas.length > 0) {
+    const idx = Math.floor(Date.now() / 10000) % notas.length;
+    notaBannerHtml = `<div class="banner-notas"><span class="banner-tag">NOTA ${idx + 1} DE ${notas.length}</span><span class="banner-text">${escapeHtml(notas[idx].toUpperCase())}</span></div>`;
+  }
+
+  const candadoHtml = state.candado_corte_activo
+    ? `<span class="candado-badge">DESDE ${new Date(state.hora_corte_utc_iso).toLocaleString("es-MX", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>`
+    : "";
+
+  let html = `
+    <div class="header-bar">
+      <div class="header-left">
+        <div>
+          <h1 class="header-title">Tablero de Producción</h1>
+          <div class="sub-brand">
+            <span>MOSTACHO BOTANAS</span>
+            <span class="sync-txt">| SYNC: ${escapeHtml(ui.lastSyncTime)}</span>
+            ${candadoHtml}
+            ${ui.loyverseError ? `<span style="color:#fbbf24;">(${escapeHtml(ui.loyverseError)})</span>` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="clock-box" id="live-clock">${getHoraMexicoStr()}</div>
+      <div class="nav-group">
+        <button class="${ui.vista === "TABLERO" ? "primary" : ""}" onclick="setVista('TABLERO')">TABLERO</button>
+        <button class="${ui.vista === "TICKETS" ? "primary" : ""}" onclick="setVista('TICKETS')">PEDIDOS</button>
+        <button class="${ui.vista === "AJUSTES" ? "primary" : ""}" onclick="setVista('AJUSTES')">AJUSTES</button>
+      </div>
+    </div>
+    ${notaBannerHtml}
+    <div class="metrics-row">
+      <div class="metric-item"><span>Pedidos:</span><span class="val" style="color:#38bdf8;">${recibos.length}</span></div>
+      <div class="metric-item"><span>Pendientes:</span><span class="val" style="color:${piezasPendientes === 0 ? "#22c55e" : "#f87171"};">${piezasPendientes}</span></div>
+      <div class="pct-avance">${pct}% COMPLETADO</div>
+      <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;"></div></div>
+    </div>
+  `;
+
+  if (ui.vista === "TABLERO") {
+    html += renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes);
+  } else if (ui.vista === "TICKETS") {
+    html += renderTicketsView(recibos, ahoraSec);
+  } else if (ui.vista === "AJUSTES") {
+    html += renderAjustesView();
+  }
+
+  html += `<div class="footer-bar">PIEZAS PROCESADAS HOY:<span class="num-tag">${piezasCompletadas} / ${piezasTotales}</span></div>`;
+  document.getElementById("app").innerHTML = html;
+}
+
+function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
+  const entries = Object.entries(conteo);
+  if (entries.length === 0) {
+    return `<div style="text-align:center;padding:40px 10px;color:#6b7280;font-weight:800;letter-spacing:1px;">SIN ÓRDENES PENDIENTES</div>`;
+  }
+  if (piezasPendientes === 0 && !state.descartar_celebracion) {
+    return `<div class="panel" style="text-align:center;padding:28px;">
+      <h2 style="color:#facc15;margin:0 0 8px 0;">¡PRODUCCIÓN COMPLETADA!</h2>
+      <p style="color:#e2e8f0;margin:0 0 14px 0;">Todo el trabajo de hoy ha sido terminado.</p>
+      <button class="primary" onclick="state.descartar_celebracion=true;persist();render()">VER TABLERO</button>
+    </div>`;
+  }
+
+  const pendientes = entries.filter(([p]) => !state.completados.includes(p))
+    .sort((a, b) => {
+      const ua = state.urgentes_activos.includes(a[0]) ? 0 : 1;
+      const ub = state.urgentes_activos.includes(b[0]) ? 0 : 1;
+      if (ua !== ub) return ua - ub;
+      return normalizeText(a[0]).localeCompare(normalizeText(b[0]));
+    });
+  const terminados = entries.filter(([p]) => state.completados.includes(p))
+    .sort((a, b) => normalizeText(a[0]).localeCompare(normalizeText(b[0])));
+
+  const renderGrid = (list) => {
+    let g = `<div class="tablero-grid" style="grid-template-columns:repeat(${appConfig.num_columnas}, 1fr);">`;
+    list.forEach(([prod, cant]) => {
+      const comp = state.completados.includes(prod);
+      const inf = infinitos.has(prod);
+      const urg = state.urgentes_activos.includes(prod);
+      const colab = state.asignaciones_productos[prod] || "";
+      const tCre = Number(state.tiempos_creacion_manual[prod] || 0);
+      const isNew = (ahoraSec - tCre < 30) && !comp;
+      const prevTerm = (!comp && !inf) ? Number(state.cantidades_al_completar[prod] || 0) : 0;
+      const mostrar = inf ? "∞" : (comp ? cant : Math.max(0, cant - prevTerm));
+      let cls = "card-pendiente";
+      if (comp) cls = "card-completado";
+      else if (isNew) cls = "card-nuevo";
+      else if (urg) cls = "card-urgente";
+      else if (colab) cls = "card-asignado";
+
+      const opts = ["NINGUNO", ...appConfig.colaboradores].map(c => `<option value="${escapeHtml(c)}" ${c === colab ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+      g += `<div>
+        <div class="card-master ${cls}">
+          <div class="card-top">
+            <div class="card-title" title="${escapeHtml(prod)}">${escapeHtml(prod)}</div>
+            <div class="card-num">${mostrar}</div>
+          </div>
+          ${colab ? `<div class="card-colab">${escapeHtml(colab)}</div>` : ""}
+        </div>
+        <div class="card-controls">
+          <button style="background:#1e293b;" onclick='toggleProductoCompletado(${JSON.stringify(prod)}, ${JSON.stringify(mostrar)})'>${comp ? "✓ LISTO" : "TERMINAR"}</button>
+          <select style="height:36px;" onchange='asignarColaborador(${JSON.stringify(prod)}, this.value)'>${opts}</select>
+        </div>
+      </div>`;
+    });
+    return g + `</div>`;
+  };
+
+  let out = pendientes.length ? renderGrid(pendientes) : "";
+  if (terminados.length) {
+    out += `<div style="display:flex;align-items:center;gap:10px;margin:16px 0 10px 0;">
+      <div style="flex:1;border-top:2px dotted #15803d;"></div>
+      <span style="font-size:12px;font-weight:900;color:#22c55e;">TERMINADOS (${terminados.length})</span>
+      <div style="flex:1;border-top:2px dotted #15803d;"></div>
+    </div>` + renderGrid(terminados);
+  }
+  return out;
+}
+
+function renderTicketsView(recibos, ahoraSec) {
+  const pedidosCfg = [];
+  const idsAct = new Set();
+  recibos.forEach((r, i) => {
+    const p = extraerPedidoConfigurado(r, i);
+    if (p) { pedidosCfg.push(p); idsAct.add(p.ticket_id); }
+  });
+  const pedidosPagos = [...pedidosCfg];
+  (state.tickets_archivados_pagos || []).forEach((r, i) => {
+    const tid = getTicketId(r, 100000 + i);
+    if (idsAct.has(tid)) return;
+    const p = extraerPedidoConfigurado(r, 100000 + i);
+    if (p) pedidosPagos.push(p);
+  });
+  const pendPagos = pedidosPagos.filter(p => !p.pagado).length;
+
+  let h = `<div class="capsula-subtabs">
+    <button class="${ui.subtab === "GESTION" ? "primary" : ""}" onclick="setSubtab('GESTION')">PEDIDOS</button>
+    <button class="${ui.subtab === "RUTA" ? "primary" : ""}" onclick="setSubtab('RUTA')">RUTA</button>
+    <button class="${ui.subtab === "PAGOS" ? "primary" : ""}" onclick="setSubtab('PAGOS')">${pendPagos > 0 ? `PAGOS (${pendPagos})` : "PAGOS"}</button>
+  </div>`;
+
+  if (ui.subtab === "GESTION") {
+    h += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;font-weight:900;">PEDIDOS</h3>
+      <button class="primary" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
+    </div>`;
+    h += `<div class="grid-2" style="margin-bottom:10px;">
+      <select onchange="ui.filtroDiaTickets=this.value;render()">
+        ${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos, "SIN ASIGNAR"].map(d => `<option ${d === ui.filtroDiaTickets ? "selected" : ""}>${d}</option>`).join("")}
+      </select>
+      <select onchange="ui.filtroModTickets=this.value;render()">
+        ${["TODAS LAS MODALIDADES", "PEDIDO EN RUTA", "PASAR A RECOGER"].map(m => `<option ${m === ui.filtroModTickets ? "selected" : ""}>${m}</option>`).join("")}
+      </select>
+    </div>`;
+
+    if (recibos.length === 0) {
+      h += `<div class="panel" style="text-align:center;color:#94a3b8;">Sin pedidos en este periodo.</div>`;
+    } else {
+      recibos.forEach((r, idx) => {
+        const tid = getTicketId(r, idx);
+        const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
+        const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
+        const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
+        if (ui.filtroDiaTickets !== "TODOS LOS DÍAS" && dia !== ui.filtroDiaTickets) return;
+        if (ui.filtroModTickets !== "TODAS LAS MODALIDADES" && mod !== ui.filtroModTickets) return;
+
+        const items = r.line_items || [];
+        let listosCount = 0;
+        items.forEach((it, ii) => {
+          const uid = `${tid}_${ii}_${getLineItemName(it)}`;
+          if (state.tickets_completados_items.includes(uid)) listosCount++;
+        });
+        const comp = items.length > 0 && listosCount === items.length;
+        const fijado = state.tickets_fijados.includes(tid);
+        const paq = Number(state.paquetes_tickets[tid] || 1);
+        const tit = state.titulos_personalizados_tickets[tid] || String(r.customer_name || "").toUpperCase() || `PEDIDO #${r.receipt_number || "S/N"}`;
+        const cod = state.codigos_clientes_tickets[tid] || "";
+        const nota = state.notas_personalizadas_tickets[tid] || String(r.note || "").trim().toUpperCase();
+        const hdrCls = (comp || mod === "PASAR A RECOGER") ? "green" : "blue";
+
+        const daysChips = [...appConfig.dias_entrega_activos.map(d => {
+          const act = d === dia;
+          return `<span class="day-chip ${act ? "active" : ""}" style="${act ? "background:" + (ESTILOS_DIAS[d] || "#0077ed") : ""}">${ABREV_DIAS[d]}</span>`;
+        }), `<span class="day-chip ${dia === "SIN ASIGNAR" ? "active" : ""}" style="${dia === "SIN ASIGNAR" ? "background:#475569" : ""}">SIN DÍA</span>`].join("");
+
+        h += `<div class="ticket-card ${fijado ? "pinned" : ""}">
+          <div class="ticket-hdr ${hdrCls}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:18px;font-weight:900;">${escapeHtml(tit)}</div>
+                <div style="font-size:11px;opacity:0.9;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
+                ${nota ? `<div style="margin-top:6px;background:#fff;color:#0f172a;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                ${fijado ? `<span class="pill amber">FIJADO</span>` : ""}
+                ${cod ? `<span class="pill" style="background:#0f172a;color:#fef08a;">COD: ${escapeHtml(cod)}</span>` : ""}
+                <span class="pill" style="background:#fff;color:${hdrCls === "green" ? "#15803d" : "#0077ed"};">${listosCount}/${items.length} LISTOS</span>
+              </div>
+            </div>
+          </div>
+          <div class="ticket-days-pill">${daysChips}</div>
+          <div class="ticket-actions">
+            <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#f1f5f9;color:#0f172a;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')">${fijado ? "FIJADO" : "FIJAR"}</button>
+            <button style="background:${paq > 1 ? "#0077ed" : "#e0f2fe"};color:${paq > 1 ? "#fff" : "#0369a1"};" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')">${paq} PAQ.</button>
+            <button class="primary" onclick='openScannerModal("CARGAR_A_RUTA", ${JSON.stringify(tid)}, ${JSON.stringify(tit)})'>ESCANEAR</button>
+            <button style="background:#0f172a;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})'>IMPRIMIR</button>
+            <button style="background:#f1f5f9;color:#0f172a;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})'>CONFIG.</button>
+          </div>`;
+
+        items.forEach((it, ii) => {
+          const full = getLineItemName(it);
+          const uid = `${tid}_${ii}_${full}`;
+          const done = state.tickets_completados_items.includes(uid);
+          const urg = state.urgentes_activos.includes(full);
+          const colab = state.asignaciones_productos[full] || "";
+          const bg = done ? "#15803d" : (urg ? "#b91c1c" : (colab ? "#ea580c" : "#dc2626"));
+          h += `<div class="ticket-item-row">
+            <button class="ticket-item-btn ${done ? "done" : ""}" style="background:${bg};" onclick='toggleTicketItem(${JSON.stringify(uid)})'>${Number(it.quantity||1)}X ${escapeHtml(full.toUpperCase())}${colab ? " · " + escapeHtml(colab) : ""}</button>
+            <button style="height:auto;min-height:58px;background:${urg ? "#dc2626" : "#1e293b"};" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
+          </div>`;
+        });
+        h += `</div>`;
+      });
+    }
+  } else if (ui.subtab === "RUTA") {
+    h += `<div class="section-banner">
+      <h3 style="margin:0;">RUTA DE ENTREGA</h3>
+      <button class="primary" onclick="openScannerModal('ENTREGAR','','ESCANEAR EN RUTA')">ESCANEAR</button>
+    </div>`;
+    if (ui.lastScanMsg) {
+      h += `<div class="panel" style="border-left:4px solid ${ui.lastScanMsg.type === "ok" ? "#22c55e" : "#f87171"};">${escapeHtml(ui.lastScanMsg.text)}</div>`;
+    }
+    h += `<div class="grid-3" style="margin-bottom:10px;">
+      <select onchange="ui.filtroDiaRuta=this.value;render()">${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos].map(d => `<option ${d === ui.filtroDiaRuta ? "selected" : ""}>${d}</option>`).join("")}</select>
+      <select onchange="ui.filtroModRuta=this.value;render()">${["PEDIDO EN RUTA", "PASAR A RECOGER", "AMBOS (RUTA Y LOCAL)"].map(m => `<option ${m === ui.filtroModRuta ? "selected" : ""}>${m}</option>`).join("")}</select>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;padding-left:6px;"><input type="checkbox" style="width:auto;" ${ui.soloPendRuta ? "checked" : ""} onchange="ui.soloPendRuta=this.checked;render()"/> Solo pendientes</label>
+    </div>`;
+
+    const filtrados = pedidosCfg.filter(p =>
+      (ui.filtroDiaRuta === "TODOS LOS DÍAS" || p.dia === ui.filtroDiaRuta) &&
+      (ui.filtroModRuta === "AMBOS (RUTA Y LOCAL)" || p.modalidad === ui.filtroModRuta)
+    );
+    const ordenados = filtrados.sort((a, b) => {
+      if (a.entregado !== b.entregado) return a.entregado ? 1 : -1;
+      const ia = state.orden_ruta_tickets.indexOf(a.ticket_id);
+      const ib = state.orden_ruta_tickets.indexOf(b.ticket_id);
+      return (ia === -1 ? 9999 : ia) - (ib === -1 ? 9999 : ib);
+    });
+    const visibles = ui.soloPendRuta ? ordenados.filter(p => !p.entregado) : ordenados;
+    const visIds = visibles.map(p => p.ticket_id);
+
+    const entCount = filtrados.filter(p => p.entregado).length;
+    const cargSum = filtrados.reduce((s, p) => s + p.paquetes_cargados, 0);
+    const totPaqSum = filtrados.reduce((s, p) => s + p.paquetes, 0);
+    const pagPend = filtrados.filter(p => !p.pagado).length;
+
+    h += `<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="kpi-card"><div class="kpi-val" style="color:#38bdf8;">${entCount}/${filtrados.length}</div><div class="kpi-lbl">Listas</div></div>
+      <div class="kpi-card"><div class="kpi-val" style="color:#a78bfa;">${cargSum}/${totPaqSum}</div><div class="kpi-lbl">En Camioneta</div></div>
+      <div class="kpi-card"><div class="kpi-val" style="color:#7dd3fc;">${Math.max(0, totPaqSum - filtrados.reduce((s,p)=>s+p.paquetes_entregados,0))}</div><div class="kpi-lbl">Por Entregar</div></div>
+      <div class="kpi-card"><div class="kpi-val" style="color:#f87171;">${pagPend}</div><div class="kpi-lbl">Pagos Pend.</div></div>
+    </div>`;
+
+    visibles.forEach((p, idx) => {
+      const foco = ui.pedidoEnfocado && ui.pedidoEnfocado.ticket_id === p.ticket_id;
+      h += `<div class="stop-card ${foco ? "focused" : (p.entregado ? "done" : "")}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <div style="font-size:15.5px;font-weight:900;${p.entregado ? "text-decoration:line-through;color:#94a3b8;" : ""}">#${idx + 1} ${escapeHtml(p.cliente)}</div>
+            <div style="font-size:11px;color:#bae6fd;">PEDIDO #${escapeHtml(p.folio)} · CARGA ${p.paquetes_cargados}/${p.paquetes} · ENT ${p.paquetes_entregados}/${p.paquetes}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${p.codigo_cliente ? `<span class="pill pill-code">${escapeHtml(p.codigo_cliente)}</span>` : ""}
+            <span class="pill pill-dia">${escapeHtml(p.dia)}</span>
+            <span class="pill ${p.pagado ? "pill-pagado" : "pill-debe"}">${p.pagado ? "✓ PAGADO" : "DEBE"}</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:10% 10% 18% 30% 30%;gap:2%;">
+          <button ${idx === 0 ? "disabled" : ""} onclick='moverParadaRuta(${JSON.stringify(p.ticket_id)}, -1, ${JSON.stringify(visIds)})'>▲</button>
+          <button ${idx === visibles.length - 1 ? "disabled" : ""} onclick='moverParadaRuta(${JSON.stringify(p.ticket_id)}, 1, ${JSON.stringify(visIds)})'>▼</button>
+          <button onclick='openDetalleRutaModal(${JSON.stringify(p.ticket_id)})'>VER</button>
+          <button class="${p.entregado ? "green" : "primary"}" onclick='toggleEntregaRuta(${JSON.stringify(p.ticket_id)})'>${p.entregado ? "✓ LISTO" : "ENTREGAR"}</button>
+          <button class="${p.pagado ? "green" : "red"}" onclick='togglePagoRuta(${JSON.stringify(p.ticket_id)})'>${p.pagado ? "✓ PAGADO" : "COBRAR"}</button>
+        </div>
+      </div>`;
+    });
+  } else if (ui.subtab === "PAGOS") {
+    if (!ui.pagosUnlocked) {
+      h += `<div class="panel" style="max-width:400px;margin:20px auto;text-align:center;">
+        <h3 style="margin-top:0;">ACCESO RESTRINGIDO</h3>
+        <input id="inp-pin-pagos" type="password" placeholder="••••" style="margin-bottom:10px;text-align:center;" />
+        <button class="primary full" onclick="if(document.getElementById('inp-pin-pagos').value.trim()===String(appConfig.pin_admin_pagos||'7031').trim()){ui.pagosUnlocked=true;render();}else{showToast('Contraseña incorrecta','err');}">ENTRAR</button>
+      </div>`;
+    } else {
+      const pend = pedidosPagos.filter(p => !p.pagado);
+      const pagados = pedidosPagos.filter(p => p.pagado);
+      h += `<div class="section-banner">
+        <h3 style="margin:0;">PAGOS Y ABONOS</h3>
+        <div style="display:flex;gap:6px;">
+          <button class="primary" onclick="cargarPagosSupabase().then(n=>{showToast('Sincronizados '+(n??0)+' pagos','ok');render();})">RECARGAR</button>
+          <button onclick="ui.pagosUnlocked=false;render()">BLOQUEAR</button>
+        </div>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="kpi-card"><div class="kpi-val" style="color:#fca5a5;">${pend.length}</div><div class="kpi-lbl">Por Cobrar</div></div>
+        <div class="kpi-card"><div class="kpi-val" style="color:#f87171;">${formatMoney(pend.reduce((s,p)=>s+p.saldo_restante,0))}</div><div class="kpi-lbl">Saldo Restante</div></div>
+        <div class="kpi-card"><div class="kpi-val" style="color:#22c55e;">${formatMoney(pedidosPagos.reduce((s,p)=>s+p.abonado,0))}</div><div class="kpi-lbl">Cobrado</div></div>
+      </div>`;
+      pend.forEach(p => {
+        h += `<div class="debt-card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <strong style="font-size:15px;">${escapeHtml(p.cliente)}</strong>
+            <span class="pill pill-debe">${p.monto > 0 ? "RESTAN " + formatMoney(p.saldo_restante) : "PENDIENTE"}</span>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">PEDIDO #${escapeHtml(p.folio)} · TOTAL ${formatMoney(p.monto)} · ABONADO ${formatMoney(p.abonado)}</div>
+          <div class="grid-3">
+            <input id="inp-abono-${escapeHtml(p.ticket_id)}" type="number" step="100" min="0" value="0" />
+            <button onclick='registrarAbono(${JSON.stringify(p.ticket_id)}, ${p.monto})'>+ ABONAR</button>
+            <button class="green" onclick='if(${p.monto}>0)state.abonos_ruta_tickets[${JSON.stringify(p.ticket_id)}]=${p.monto};togglePagoRuta(${JSON.stringify(p.ticket_id)})'>LIQUIDAR TODO</button>
+          </div>
+        </div>`;
+      });
+      if (pagados.length) {
+        h += `<h4 style="color:#22c55e;">PAGADOS (${pagados.length})</h4>`;
+        pagados.forEach(p => {
+          h += `<div class="debt-card paid" style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${escapeHtml(p.cliente)}</strong>
+            <button onclick='togglePagoRuta(${JSON.stringify(p.ticket_id)})'>DEVOLVER</button>
+          </div>`;
+        });
+      }
+    }
+  }
+  return h;
+}
+
+function renderAjustesView() {
+  let h = `<div class="tabs-bar">
+    <button class="${ui.ajustesTab === "PEDIDO" ? "primary" : ""}" onclick="setAjustesTab('PEDIDO')">Nuevo Pedido</button>
+    <button class="${ui.ajustesTab === "CLIENTES" ? "primary" : ""}" onclick="setAjustesTab('CLIENTES')">Clientes (Supabase)</button>
+    <button class="${ui.ajustesTab === "TABLERO" ? "primary" : ""}" onclick="setAjustesTab('TABLERO')">Tablero y Notas</button>
+    <button class="${ui.ajustesTab === "SISTEMA" ? "primary" : ""}" onclick="setAjustesTab('SISTEMA')">Sistema y Equipo</button>
+  </div>`;
+
+  if (ui.ajustesTab === "PEDIDO") {
+    const cliOpts = [`<option value="">MANUAL / NUEVO</option>`, ...appConfig.clientes_base.map(c => `<option value="${escapeHtml(c.codigo)}">${escapeHtml(c.codigo)} · ${escapeHtml(c.nombre)}</option>`)].join("");
+    h += `<div class="panel">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <select style="flex:1;" onchange="const c=buscarClienteBase(this.value,'');if(c){document.getElementById('np-cod').value=c.codigo;document.getElementById('np-nom').value=c.nombre;if(c.dia_habitual)document.getElementById('np-dia').value=c.dia_habitual;if(c.modalidad_habitual)document.getElementById('np-mod').value=c.modalidad_habitual;}">${cliOpts}</select>
+        <button onclick="cargarClientesSupabase().then(()=>{showToast('Clientes sincronizados','ok');render();})">SINCRONIZAR</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Código:</label><input id="np-cod" placeholder="CLI01" /></div>
+        <div><label>Cliente:</label><input id="np-nom" placeholder="Nombre del cliente" /></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Día:</label><select id="np-dia">${appConfig.dias_entrega_activos.map(d => `<option>${d}</option>`).join("")}</select></div>
+        <div><label>Modalidad:</label><select id="np-mod"><option>PEDIDO EN RUTA</option><option>PASAR A RECOGER</option></select></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Paquetes:</label><input id="np-paq" type="number" min="1" value="1" /></div>
+        <div><label>Total $ (opcional):</label><input id="np-tot" type="number" step="50" min="0" value="0" /></div>
+      </div>
+      <div style="margin-bottom:8px;"><label>Nota (opcional):</label><input id="np-nota" /></div>
+      <div style="margin-bottom:10px;"><label>Artículos (1 por línea):</label><textarea id="np-items" rows="4" placeholder="3 CACAHUATE ESPAÑOL&#10;2 PAPA SALADA"></textarea></div>
+      <button class="primary full" onclick="crearPedidoManual()">CREAR PEDIDO</button>
+    </div>`;
+  } else if (ui.ajustesTab === "CLIENTES") {
+    const editObj = ui.clienteEditCodigo ? buscarClienteBase(ui.clienteEditCodigo, "") : null;
+    const filtered = appConfig.clientes_base.filter(c => {
+      if (!ui.filtroClientesTxt) return true;
+      const q = ui.filtroClientesTxt.toUpperCase();
+      return c.codigo.includes(q) || c.nombre.includes(q);
+    });
+    h += `<div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h4 style="margin:0;">CLIENTES EN SUPABASE (${appConfig.clientes_base.length})</h4>
+        <button class="primary" onclick="cargarClientesSupabase().then(res=>{if(res){showToast(res.length+' clientes cargados','ok');render();}else showToast('Error Supabase','err');})">REFRESCAR</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>${editObj ? "Editar Cliente (" + escapeHtml(editObj.codigo) + ")" : "Agregar Nuevo Cliente"}</label>
+          <input id="cli-cod" placeholder="Código" value="${editObj ? escapeHtml(editObj.codigo) : ""}" style="margin-bottom:6px;" />
+          <input id="cli-nom" placeholder="Nombre" value="${editObj ? escapeHtml(editObj.nombre) : ""}" style="margin-bottom:6px;" />
+          <select id="cli-dia" style="margin-bottom:6px;">
+            <option value="">SIN DÍA</option>
+            ${appConfig.dias_entrega_activos.map(d => `<option ${editObj && editObj.dia_habitual === d ? "selected" : ""}>${d}</option>`).join("")}
+          </select>
+          <select id="cli-mod" style="margin-bottom:8px;">
+            <option ${editObj && editObj.modalidad_habitual === "PEDIDO EN RUTA" ? "selected" : ""}>PEDIDO EN RUTA</option>
+            <option ${editObj && editObj.modalidad_habitual === "PASAR A RECOGER" ? "selected" : ""}>PASAR A RECOGER</option>
+          </select>
+          <button class="primary full" onclick="guardarClienteForm()">GUARDAR EN SUPABASE</button>
+          ${editObj ? `<button class="full" style="margin-top:6px;" onclick="ui.clienteEditCodigo=null;render()">CANCELAR</button>` : ""}
+        </div>
+        <div>
+          <input placeholder="Filtrar código o nombre..." value="${escapeHtml(ui.filtroClientesTxt)}" oninput="ui.filtroClientesTxt=this.value;render()" style="margin-bottom:8px;" />
+          <div style="max-height:360px;overflow-y:auto;">
+            ${filtered.map(c => `<div style="background:#121827;padding:8px 10px;border-radius:10px;margin-bottom:6px;">
+              <div><strong style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${escapeHtml(c.codigo)}</strong> <strong>${escapeHtml(c.nombre)}</strong></div>
+              <div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">${escapeHtml(c.dia_habitual || "SIN DÍA")} · ${escapeHtml(c.modalidad_habitual)}</div>
+              <div class="grid-3">
+                <button onclick="ui.clienteEditCodigo='${escapeHtml(c.codigo)}';render()">EDITAR</button>
+                <button onclick='openLabelModal(${JSON.stringify(c.nombre)}, ${JSON.stringify(c.codigo)})'>ETIQUETA</button>
+                <button class="red" onclick="eliminarClienteForm('${escapeHtml(c.codigo)}')">ELIMINAR</button>
+              </div>
+            </div>`).join("") || `<div style="color:#94a3b8;font-size:12px;">Sin clientes para mostrar.</div>`}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  } else if (ui.ajustesTab === "TABLERO") {
+    h += `<div class="grid-2">
+      <div class="panel">
+        <h4 style="margin-top:0;">PRODUCTO DIRECTO EN TABLERO</h4>
+        <input id="pm-nom" placeholder="Producto" style="margin-bottom:6px;" />
+        <input id="pm-cant" type="number" min="1" value="1" style="margin-bottom:6px;" />
+        <div style="display:flex;gap:12px;margin-bottom:8px;">
+          <label style="display:flex;align-items:center;gap:5px;"><input id="pm-inf" type="checkbox" style="width:auto;"/> Infinito (∞)</label>
+          <label style="display:flex;align-items:center;gap:5px;"><input id="pm-urg" type="checkbox" style="width:auto;"/> Urgente</label>
+        </div>
+        <button class="primary full" onclick="agregarProductoManual()">AGREGAR</button>
+        <hr style="border-color:#1e293b;margin:14px 0;"/>
+        <h4 style="margin-top:0;">NOTAS ACTIVAS</h4>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input id="nt-nueva" placeholder="Escribir nota..." />
+          <button class="primary" onclick="const v=document.getElementById('nt-nueva').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist();render();}">PUBLICAR</button>
+        </div>
+        ${state.notas_tablero.map((n, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#121827;padding:6px 10px;border-radius:8px;margin-bottom:4px;">
+          <span style="font-size:12px;font-weight:800;">${escapeHtml(n)}</span>
+          <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist();render()">ELIMINAR</button>
+        </div>`).join("")}
+      </div>
+      <div class="panel">
+        <h4 style="margin-top:0;">DÍAS DE ENTREGA ACTIVOS</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          ${TODOS_LOS_DIAS.map(d => `<label style="display:flex;align-items:center;gap:5px;background:#121827;padding:6px 10px;border-radius:8px;">
+            <input type="checkbox" style="width:auto;" ${appConfig.dias_entrega_activos.includes(d) ? "checked" : ""} onchange="toggleDiaActivo('${d}', this.checked)"/> ${ABREV_DIAS[d]}
+          </label>`).join("")}
+        </div>
+        <h4>COLUMNAS EN TABLERO (${appConfig.num_columnas})</h4>
+        <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist();render()" style="margin-bottom:14px;" />
+        <h4>SONIDO NUEVO PEDIDO</h4>
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist();"/> Sonar alerta en nueva orden</label>
+      </div>
+    </div>`;
+  } else if (ui.ajustesTab === "SISTEMA") {
+    h += `<div class="grid-2">
+      <div class="panel">
+        <h4 style="margin-top:0;">PIN PAGOS</h4>
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          <input id="pin-pag-new" type="password" placeholder="Nuevo PIN (min 4)" />
+          <button class="primary" onclick="const v=document.getElementById('pin-pag-new').value.trim();if(v.length>=4){appConfig.pin_admin_pagos=v;ui.pagosUnlocked=false;persist();showToast('PIN Pagos actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
+        </div>
+        <h4>PIN ACCESO QR</h4>
+        <div style="display:flex;gap:6px;margin-bottom:16px;">
+          <input id="pin-qr-new" type="password" placeholder="Nuevo PIN QR (min 4)" />
+          <button class="primary" onclick="const v=document.getElementById('pin-qr-new').value.trim();if(v.length>=4){appConfig.pin_acceso_qr=v;persist();showToast('PIN QR actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
+        </div>
+        <h4>ACCIONES</h4>
+        <button class="primary full" style="margin-bottom:8px;" onclick="borrarTodo()">BORRAR TODO</button>
+        <button class="full" style="background:#1e293b;" onclick="restaurarEstado()">RESTAURAR</button>
+      </div>
+      <div class="panel">
+        <h4 style="margin-top:0;">COLABORADORES</h4>
+        <div class="grid-3" style="margin-bottom:10px;">
+          ${Array.from({ length: ui.numCamposColab }).map((_, i) => `<input class="colab-inp" value="${escapeHtml(appConfig.colaboradores[i] || "")}" placeholder="Colab ${i + 1}" />`).join("")}
+        </div>
+        <div class="grid-2">
+          <button class="primary" onclick="guardarColaboradores()">GUARDAR EQUIPO</button>
+          <button onclick="ui.numCamposColab+=3;render()">+ AGREGAR ESPACIO</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return h;
+}
+
+// Form handlers
+function crearPedidoManual() {
+  const cod = document.getElementById("np-cod").value.trim().toUpperCase();
+  const nom = document.getElementById("np-nom").value.trim().toUpperCase();
+  const dia = document.getElementById("np-dia").value;
+  const mod = document.getElementById("np-mod").value;
+  const paq = Math.max(1, parseInt(document.getElementById("np-paq").value) || 1);
+  const tot = parseFloat(document.getElementById("np-tot").value) || 0;
+  const nota = document.getElementById("np-nota").value.trim().toUpperCase();
+  const lines = document.getElementById("np-items").value.split(/\r?\n/);
+  const items = [];
+  lines.forEach(ln => {
+    const t = ln.trim();
+    if (!t) return;
+    const m = t.match(/^(\d+(?:\.\d+)?)\s*[xX*]?\s+(.+)$/);
+    if (m) items.push({ item_name: m[2].trim().toUpperCase(), quantity: Number(m[1]), variant_name: "" });
+    else items.push({ item_name: t.toUpperCase(), quantity: 1, variant_name: "" });
+  });
+  if (!nom) { showToast("Escribe el nombre del cliente.", "err"); return; }
+  if (!items.length) { showToast("Agrega al menos un artículo.", "err"); return; }
+
+  const id = "MAN_" + Date.now();
+  const folio = "M-" + String(state.tickets_manuales.length + 1).padStart(2, "0");
+  state.tickets_manuales.push({
+    id, receipt_number: folio, created_at: new Date().toISOString(),
+    customer_name: nom, note: nota, total_money: tot, line_items: items, es_manual: true
+  });
+  state.titulos_personalizados_tickets[id] = nom;
+  if (cod) state.codigos_clientes_tickets[id] = cod;
+  state.dias_entrega_tickets[id] = dia;
+  state.tipos_entrega_tickets[id] = mod;
+  state.paquetes_tickets[id] = paq;
+  if (tot > 0) state.montos_manuales_tickets[id] = tot;
+  if (nota) state.notas_personalizadas_tickets[id] = nota;
+  state.descartar_celebracion = false;
+  state.descartar_celebracion_tickets = false;
+  persist();
+  showToast(`Pedido ${folio} creado`, "ok");
+  setVista("TICKETS");
+}
+
+async function guardarClienteForm() {
+  const cod = document.getElementById("cli-cod").value.trim().toUpperCase();
+  const nom = document.getElementById("cli-nom").value.trim().toUpperCase();
+  const dia = document.getElementById("cli-dia").value;
+  const mod = document.getElementById("cli-mod").value;
+  if (!cod || !nom) { showToast("Ingresa código y nombre", "err"); return; }
+  await upsertClienteSupabase(cod, nom, dia, mod, ui.clienteEditCodigo);
+  await cargarClientesSupabase();
+  ui.clienteEditCodigo = null;
+  showToast(`Cliente ${nom} guardado`, "ok");
+  render();
+}
+
+async function eliminarClienteForm(cod) {
+  await eliminarClienteSupabase(cod);
+  appConfig.clientes_base = appConfig.clientes_base.filter(c => c.codigo !== cod);
+  persist();
+  showToast(`Cliente ${cod} eliminado`, "ok");
+  render();
+}
+
+function agregarProductoManual() {
+  const nom = document.getElementById("pm-nom").value.trim().toUpperCase();
+  const cant = Math.max(1, parseInt(document.getElementById("pm-cant").value) || 1);
+  const inf = document.getElementById("pm-inf").checked;
+  const urg = document.getElementById("pm-urg").checked;
+  if (!nom) return;
+  const prev = state.productos_manuales_global[nom];
+  const prevCant = prev && typeof prev === "object" ? prev.cantidad : (prev || 0);
+  state.productos_manuales_global[nom] = {
+    cantidad: inf ? 1 : prevCant + cant,
+    infinito: inf || Boolean(prev && prev.infinito),
+    urgente: urg || Boolean(prev && prev.urgente)
+  };
+  state.tiempos_creacion_manual[nom] = Date.now() / 1000;
+  if (urg && !state.urgentes_activos.includes(nom)) state.urgentes_activos.push(nom);
+  state.completados = state.completados.filter(x => x !== nom);
+  state.descartar_celebracion = false;
+  persist();
+  showToast(`${nom} agregado`, "ok");
+  render();
+}
+
+function toggleDiaActivo(dia, checked) {
+  let act = [...appConfig.dias_entrega_activos];
+  if (checked) { if (!act.includes(dia)) act.push(dia); }
+  else {
+    if (act.length <= 1) { showToast("Mantén al menos un día activo", "err"); render(); return; }
+    act = act.filter(d => d !== dia);
+  }
+  appConfig.dias_entrega_activos = TODOS_LOS_DIAS.filter(d => act.includes(d));
+  persist(); render();
+}
+
+function guardarColaboradores() {
+  const vals = Array.from(document.querySelectorAll(".colab-inp")).map(i => i.value.trim().toUpperCase()).filter(Boolean);
+  appConfig.colaboradores = vals;
+  persist();
+  showToast("Equipo guardado", "ok");
+  render();
+}
+
+// ============================================================
+// 7. INICIALIZACIÓN Y CICLOS EN TIEMPO REAL
+// ============================================================
+setInterval(() => {
+  const clk = document.getElementById("live-clock");
+  if (clk) clk.textContent = getHoraMexicoStr();
+}, 1000);
+
+async function init() {
+  render();
+  await Promise.all([cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
+  render();
+  setInterval(async () => {
+    const anyModal = document.querySelector(".modal-backdrop.open");
+    if (anyModal) return;
+    await fetchLoyverseReceipts();
+    render();
+  }, 5000);
+}
+
+init();
+</script>
+</body>
+</html>
