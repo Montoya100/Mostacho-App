@@ -24,6 +24,9 @@
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
+    /* Ocultar badge/marca de agua de Netlify si se inyecta */
+    a[href*="netlify.com"][style*="fixed"], .netlify-badge { display: none !important; }
+
     * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
     html, body {
       margin: 0; padding: 0; background-color: var(--bg-app); color: var(--text-main);
@@ -148,28 +151,81 @@
     }
     .capsula-subtabs button { border-radius: 12px; height: 40px; background: transparent; color: #94a3b8; }
     .capsula-subtabs button.primary { background: var(--blue); color: #fff; }
-    /* Ticket cards */
+
+    /* Ticket cards estilo DiDi Food / Uber Eats */
     .ticket-card {
-      background: #ffffff; color: #0f172a; border-radius: 24px; padding: 14px;
-      margin-bottom: 18px; border-bottom: 4px solid #1e293b;
+      background: #121827;
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 0;
+      margin-bottom: 16px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    .ticket-card.pinned { border-top: 4px solid var(--amber); }
-    .ticket-hdr { border-radius: 18px 18px 12px 12px; padding: 14px 16px 24px 16px; color: #fff; }
-    .ticket-hdr.blue { background: #0077ed; }
-    .ticket-hdr.green { background: #15803d; }
+    .ticket-card.pinned {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px var(--amber), 0 8px 24px rgba(245, 158, 11, 0.15);
+    }
+    .ticket-hdr {
+      padding: 14px 16px 12px 16px;
+      color: #fff;
+      position: relative;
+    }
+    .ticket-hdr.blue { background: linear-gradient(135deg, #0077ed 0%, #0284c7 100%); }
+    .ticket-hdr.green { background: linear-gradient(135deg, #15803d 0%, #16a34a 100%); }
     .ticket-days-pill {
-      background: #f1f5f9; border-radius: 14px; padding: 5px 7px; margin: -16px 0 10px 0;
-      display: flex; gap: 4px; justify-content: space-between; position: relative; z-index: 2;
+      background: #0b0f19;
+      padding: 8px 12px;
+      margin: 0;
+      display: flex;
+      gap: 5px;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
     }
-    .day-chip { flex: 1; text-align: center; padding: 4px 2px; border-radius: 9px; font-size: 10.5px; font-weight: 900; background: #e2e8f0; color: #475569; }
+    .day-chip {
+      flex: 1;
+      text-align: center;
+      padding: 5px 2px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      background: #1e293b;
+      color: #64748b;
+    }
     .day-chip.active { color: #fff; }
-    .ticket-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
-    .ticket-item-row { display: grid; grid-template-columns: 72% 26%; gap: 2%; margin-bottom: 7px; }
-    .ticket-item-btn {
-      min-height: 58px; padding: 10px 14px; border-radius: 14px; font-size: 15.5px;
-      justify-content: flex-start; text-align: left; white-space: normal; height: auto;
+    .ticket-actions {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding: 10px 12px 8px 12px;
     }
-    .ticket-item-btn.done { text-decoration: line-through; opacity: 0.92; }
+    .ticket-actions button {
+      border-radius: 999px;
+      height: 34px;
+      font-size: 10px;
+      padding: 0 6px;
+    }
+    .ticket-item-row {
+      display: grid;
+      grid-template-columns: 74% 24%;
+      gap: 2%;
+      padding: 0 12px 8px 12px;
+    }
+    .ticket-item-row:last-child { padding-bottom: 14px; }
+    .ticket-item-btn {
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      justify-content: flex-start;
+      text-align: left;
+      white-space: normal;
+      height: auto;
+      font-weight: 800;
+    }
+    .ticket-item-btn.done { text-decoration: line-through; opacity: 0.7; }
+
     /* Badges */
     .pill { padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .pill-code { background: #581c87; color: #f3e8ff; font-family: 'JetBrains Mono', monospace; }
@@ -356,6 +412,8 @@ const CONFIG_DEFAULTS = {
   SUPABASE_KEY: "sb_publishable_TmkCiYNAeyotsGA1flNNKA__SNtJPVX",
   SUPABASE_TABLE: "clientes",
   SUPABASE_PAGOS_TABLE: "adeudos_pagos",
+  SUPABASE_ESTADO_TABLE: "tablero_estado",
+  SUPABASE_ESTADO_ID: "mostacho_main",
   LOYVERSE_TOKEN: "13d9288fbc264fb88a8112094407486a",
   LOGO_ETIQUETA_URL: "https://raw.githubusercontent.com/Montoya100/Pedidos-Frimex/main/logo_etiqueta.png"
 };
@@ -449,12 +507,20 @@ let ui = {
   idsRecibosConocidos: null,
   loyverseError: null,
   lastSyncTime: "SIN RECIBOS",
+  cloudSyncOk: false,
+  lastCloudUpdatedAt: "",
   numCamposColab: Math.max(6, appConfig.colaboradores.length)
 };
 
-function persist() {
+let pushEstadoTimer = null;
+
+function persist(syncCloud = true) {
   saveJson(LS_CONFIG_KEY, appConfig);
   saveJson(LS_STATE_KEY, state);
+  if (syncCloud) {
+    clearTimeout(pushEstadoTimer);
+    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 350);
+  }
 }
 
 function showToast(msg, type = "info") {
@@ -550,6 +616,73 @@ function getSupabaseHeaders(extra = {}) {
   }, extra);
 }
 
+// ============================================================
+// SINCRONIZACIÓN DE ESTADO GLOBAL DEL TABLERO EN SUPABASE
+// ============================================================
+async function cargarEstadoSupabase() {
+  try {
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at`;
+    const resp = await fetch(url, { headers: getSupabaseHeaders() });
+    if (!resp.ok) { ui.cloudSyncOk = false; return false; }
+    const rows = await resp.json();
+    if (!Array.isArray(rows) || rows.length === 0) { ui.cloudSyncOk = false; return false; }
+    const row = rows[0];
+    ui.cloudSyncOk = true;
+    if (row.updated_at && row.updated_at === ui.lastCloudUpdatedAt) return false;
+    if (row.data && typeof row.data === "object" && Object.keys(row.data).length > 0) {
+      if (row.data.state && typeof row.data.state === "object") {
+        state = Object.assign({}, state, row.data.state);
+        saveJson(LS_STATE_KEY, state);
+      }
+      if (row.data.appConfig && typeof row.data.appConfig === "object") {
+        const clientesLocales = appConfig.clientes_base;
+        appConfig = Object.assign({}, appConfig, row.data.appConfig);
+        if (!Array.isArray(appConfig.clientes_base) || appConfig.clientes_base.length === 0) {
+          appConfig.clientes_base = clientesLocales;
+        }
+        saveJson(LS_CONFIG_KEY, appConfig);
+      }
+      ui.lastCloudUpdatedAt = row.updated_at || "";
+      return true;
+    }
+    return false;
+  } catch (e) {
+    ui.cloudSyncOk = false;
+    return false;
+  }
+}
+
+async function pushEstadoSupabase() {
+  try {
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?on_conflict=id`;
+    const nowIso = new Date().toISOString();
+    const stateToSync = Object.assign({}, state, { respaldo: null });
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: getSupabaseHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify({
+        id: CONFIG_DEFAULTS.SUPABASE_ESTADO_ID,
+        data: { state: stateToSync, appConfig: {
+          colaboradores: appConfig.colaboradores,
+          num_columnas: appConfig.num_columnas,
+          dias_entrega_activos: appConfig.dias_entrega_activos,
+          sonido_nuevo_ticket: appConfig.sonido_nuevo_ticket,
+          pin_admin_pagos: appConfig.pin_admin_pagos,
+          pin_acceso_qr: appConfig.pin_acceso_qr
+        }},
+        updated_at: nowIso
+      })
+    });
+    if (resp.ok) {
+      const rows = await resp.json();
+      ui.cloudSyncOk = true;
+      ui.lastCloudUpdatedAt = (rows && rows[0] && rows[0].updated_at) ? rows[0].updated_at : nowIso;
+    }
+  } catch (e) {
+    ui.cloudSyncOk = false;
+  }
+}
+
 async function cargarClientesSupabase() {
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?select=*`;
@@ -572,7 +705,7 @@ async function cargarClientesSupabase() {
       };
     });
     appConfig.clientes_base = Object.values(map).sort((a, b) => a.nombre.localeCompare(b.nombre));
-    persist();
+    persist(false);
     return appConfig.clientes_base;
   } catch (e) { return null; }
 }
@@ -640,7 +773,7 @@ async function cargarPagosSupabase() {
         archIds.add(tid);
       }
     });
-    persist();
+    persist(false);
     return rows.length;
   } catch (e) { return null; }
 }
@@ -729,9 +862,9 @@ async function fetchLoyverseReceipts() {
 
 async function syncManual() {
   showToast("Sincronizando...", "info");
-  await Promise.all([cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
+  await Promise.all([cargarEstadoSupabase(), cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
   render();
-  if (!ui.loyverseError) showToast("Sincronizado con Loyverse y Supabase", "ok");
+  if (ui.cloudSyncOk) showToast("Pantallas sincronizadas con Supabase", "ok");
 }
 
 function extraerPedidoConfigurado(rec, idx) {
@@ -1357,6 +1490,10 @@ function render() {
     ? `<span class="candado-badge">DESDE ${new Date(state.hora_corte_utc_iso).toLocaleString("es-MX", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>`
     : "";
 
+  const cloudBadge = ui.cloudSyncOk
+    ? `<span style="color:#4ade80;">| NUBE ACTIVA</span>`
+    : `<span style="color:#fbbf24;">| SOLO LOCAL</span>`;
+
   let html = `
     <div class="header-bar">
       <div class="header-left">
@@ -1364,6 +1501,7 @@ function render() {
           <h1 class="header-title">Tablero de Producción</h1>
           <div class="sub-brand">
             <span>MOSTACHO BOTANAS</span>
+            ${cloudBadge}
             <span class="sync-txt">| SYNC: ${escapeHtml(ui.lastSyncTime)}</span>
             ${candadoHtml}
             ${ui.loyverseError ? `<span style="color:#fbbf24;">(${escapeHtml(ui.loyverseError)})</span>` : ""}
@@ -1685,11 +1823,11 @@ function buildTicketsCardsHtml(recibos) {
       </div>
       <div class="ticket-days-pill">${daysChips}</div>
       <div class="ticket-actions">
-        <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#f1f5f9;color:#0f172a;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')">${fijado ? "FIJADO" : "FIJAR"}</button>
-        <button style="background:${paq > 1 ? "#0077ed" : "#e0f2fe"};color:${paq > 1 ? "#fff" : "#0369a1"};" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')">${paq} PAQ.</button>
+        <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#1e293b;color:#f8fafc;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')">${fijado ? "FIJADO" : "FIJAR"}</button>
+        <button style="background:${paq > 1 ? "#0077ed" : "#1e293b"};color:#fff;" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')">${paq} PAQ.</button>
         <button class="primary" onclick='openScannerModal("CARGAR_A_RUTA", ${JSON.stringify(tid)}, ${JSON.stringify(tit)})'>ESCANEAR</button>
-        <button style="background:#0f172a;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})'>IMPRIMIR</button>
-        <button style="background:#f1f5f9;color:#0f172a;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})'>CONFIG.</button>
+        <button style="background:#1e293b;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})'>IMPRIMIR</button>
+        <button style="background:#1e293b;color:#f8fafc;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})'>CONFIG.</button>
       </div>`;
 
     items.forEach((it, ii) => {
@@ -1701,7 +1839,7 @@ function buildTicketsCardsHtml(recibos) {
       const bg = done ? "#15803d" : (urg ? "#b91c1c" : (colab ? "#ea580c" : "#dc2626"));
       out += `<div class="ticket-item-row">
         <button class="ticket-item-btn ${done ? "done" : ""}" style="background:${bg};" onclick='toggleTicketItem(${JSON.stringify(uid)})'>${Number(it.quantity||1)}X ${escapeHtml(full.toUpperCase())}${colab ? " · " + escapeHtml(colab) : ""}</button>
-        <button style="height:auto;min-height:58px;background:${urg ? "#dc2626" : "#1e293b"};" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
+        <button style="height:auto;min-height:48px;border-radius:14px;background:${urg ? "#dc2626" : "#1e293b"};" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
       </div>`;
     });
     out += `</div>`;
@@ -1922,7 +2060,7 @@ async function guardarClienteForm() {
 async function eliminarClienteForm(cod) {
   await eliminarClienteSupabase(cod);
   appConfig.clientes_base = appConfig.clientes_base.filter(c => c.codigo !== cod);
-  persist();
+  persist(false);
   showToast(`Cliente ${cod} eliminado`, "ok");
   render();
 }
@@ -1975,18 +2113,23 @@ setInterval(() => {
 
 async function init() {
   render();
-  await Promise.all([cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
+  await Promise.all([cargarEstadoSupabase(), cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
   render();
 
-  // Polling inteligente: NO borra lo que escribes ni refresca fuera del Tablero
+  // Polling inteligente: sincroniza pantallas desde Supabase sin borrar lo que escribes
   setInterval(async () => {
     const anyModal = document.querySelector(".modal-backdrop.open");
     const activeTag = document.activeElement ? document.activeElement.tagName : "";
     const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
-    if (anyModal || isTyping || ui.vista !== "TABLERO") return;
-    await fetchLoyverseReceipts();
-    render();
-  }, 15000);
+    if (anyModal || isTyping) return;
+    const huboCambiosNube = await cargarEstadoSupabase();
+    if (ui.vista === "TABLERO") {
+      await fetchLoyverseReceipts();
+      render();
+    } else if (huboCambiosNube) {
+      render();
+    }
+  }, 6000);
 }
 
 init();
