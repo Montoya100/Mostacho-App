@@ -24,22 +24,53 @@
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
-    a[href*="netlify.com"][style*="fixed"], .netlify-badge { display: none !important; }
+    /* Ocultar agresivamente el badge de "Powered by Netlify" */
+    a[href*="netlify.com"],
+    [class*="netlify-badge"],
+    [id*="netlify-badge"],
+    iframe[src*="netlify"] {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
     * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
     html, body {
       margin: 0; padding: 0; background-color: var(--bg-app); color: var(--text-main);
       color-scheme: dark; min-height: 100vh;
     }
     .app-container {
-      max-width: 100%; padding: 8px 10px 108px 10px; margin: 0 auto;
+      max-width: 100%; padding: 8px 10px 118px 10px; margin: 0 auto;
     }
     .header-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       flex-wrap: wrap; margin-bottom: 8px;
     }
     .header-left { display: flex; align-items: center; gap: 10px; }
-    .header-title { font-weight: 900; font-size: 18px; line-height: 1.1; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
-    .sub-brand { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #9ca3af; font-weight: 800; letter-spacing: 0.5px; flex-wrap: wrap; }
+    .header-logo {
+      width: 42px; height: 42px; border-radius: 10px; object-fit: contain;
+      background: #ffffff; padding: 3px; flex-shrink: 0;
+    }
+    .header-title {
+      font-weight: 900; font-size: 22px; line-height: 1.05; margin: 0;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sub-brand { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #9ca3af; font-weight: 800; letter-spacing: 0.5px; flex-wrap: wrap; margin-top: 2px; }
+    .status-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle;
+    }
+    .status-dot.online { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.85); }
+    .status-dot.local { background: #fbbf24; box-shadow: 0 0 6px rgba(251, 191, 36, 0.7); }
+    .inline-ico {
+      width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2;
+      stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex-shrink: 0;
+    }
+    .ticket-mod-ico {
+      width: 34px; height: 34px; stroke: #ffffff; fill: none; stroke-width: 2;
+      stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.22); padding: 6px; border-radius: 10px;
+    }
     .sync-txt { color: #38bdf8; }
     .candado-badge { background: #292111; color: #fbbf24; padding: 1px 6px; border-radius: 5px; font-size: 8.5px; }
     .clock-box {
@@ -161,6 +192,7 @@
     .pill-debe { background: #dc2626; color: #fff; }
     .pill-pagado { background: #15803d; color: #fff; }
     .section-banner { background: #172554; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .section-title-ico { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-weight: 900; }
     .kpi-grid { display: grid; gap: 8px; margin-bottom: 10px; }
     .kpi-card { background: var(--bg-card); border-radius: 12px; padding: 10px 12px; text-align: center; }
     .kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 900; }
@@ -215,7 +247,14 @@
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .ticket-actions { grid-template-columns: repeat(3, 1fr); }
       .tablero-grid { grid-template-columns: 1fr !important; }
-      .header-title { font-size: 14px; }
+      .header-title { font-size: 18px; }
+      .header-logo { width: 38px; height: 38px; }
+      .floating-navbar {
+        left: 10px !important;
+        transform: none !important;
+        width: calc(100% - 20px) !important;
+        max-width: 360px !important;
+      }
     }
   </style>
 </head>
@@ -295,6 +334,22 @@ const CONFIG_DEFAULTS = {
   SUPABASE_ESTADO_ID: "mostacho_main",
   LOGO_ETIQUETA_URL: "https://raw.githubusercontent.com/Montoya100/Pedidos-Frimex/main/logo_etiqueta.png"
 };
+
+const ICONS = {
+  board: `<svg class="inline-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  bag: `<svg class="inline-ico" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+  truckLg: `<svg class="ticket-mod-ico" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
+  storeLg: `<svg class="ticket-mod-ico" viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/></svg>`,
+  route: `<svg class="inline-ico" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>`,
+  wallet: `<svg class="inline-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`
+};
+
+function hideNetlifyBadge() {
+  document.querySelectorAll('a[href*="netlify.com"], [class*="netlify-badge"], [id*="netlify-badge"], iframe[src*="netlify"]').forEach(el => {
+    el.remove();
+  });
+}
+setInterval(hideNetlifyBadge, 1200);
 
 const TODOS_LOS_DIAS = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
 const ABREV_DIAS = { LUNES: "LUN", MARTES: "MAR", "MIÉRCOLES": "MIÉ", JUEVES: "JUE", VIERNES: "VIE", "SÁBADO": "SÁB", DOMINGO: "DOM" };
@@ -391,13 +446,14 @@ let ui = {
 };
 
 let pushEstadoTimer = null;
+let cloudBusy = false;
 
 function persist(syncCloud = true) {
   saveJson(LS_CONFIG_KEY, appConfig);
   saveJson(LS_STATE_KEY, state);
   if (syncCloud) {
     clearTimeout(pushEstadoTimer);
-    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 350);
+    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 120);
   }
 }
 
@@ -495,9 +551,11 @@ function getSupabaseHeaders(extra = {}) {
 }
 
 async function cargarEstadoSupabase() {
+  if (cloudBusy) return false;
+  cloudBusy = true;
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at`;
-    const resp = await fetch(url, { headers: getSupabaseHeaders() });
+    const resp = await fetch(url, { headers: getSupabaseHeaders(), cache: "no-store" });
     if (!resp.ok) { ui.cloudSyncOk = false; return false; }
     const rows = await resp.json();
     if (!Array.isArray(rows) || rows.length === 0) { ui.cloudSyncOk = false; return false; }
@@ -524,6 +582,8 @@ async function cargarEstadoSupabase() {
   } catch (e) {
     ui.cloudSyncOk = false;
     return false;
+  } finally {
+    cloudBusy = false;
   }
 }
 
@@ -695,20 +755,21 @@ async function fetchLoyverseReceipts() {
   try {
     const minStr = new Date(state.hora_corte_utc_iso).toISOString().split(".")[0] + "Z";
     const url = `/.netlify/functions/loyverse?created_at_min=${encodeURIComponent(minStr)}`;
-    const resp = await fetch(url);
+    const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) {
       ui.loyverseError = `Loyverse HTTP ${resp.status}`;
-      return;
+      return false;
     }
     const data = await resp.json();
+    const prevCount = ui.loyverseRecibos.length;
     ui.loyverseError = null;
     ui.loyverseRecibos = data.receipts || [];
     const activos = getRecibosActivos();
     const idsActuales = new Set(activos.map((r, i) => getTicketId(r, i)));
+    let hayNuevo = false;
     if (ui.idsRecibosConocidos === null) {
       ui.idsRecibosConocidos = idsActuales;
     } else {
-      let hayNuevo = false;
       idsActuales.forEach(id => { if (!ui.idsRecibosConocidos.has(id)) hayNuevo = true; });
       if (hayNuevo && appConfig.sonido_nuevo_ticket) {
         beepSound();
@@ -728,8 +789,10 @@ async function fetchLoyverseReceipts() {
     if (lastDt) {
       ui.lastSyncTime = lastDt.toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour12: false });
     }
+    return hayNuevo || ui.loyverseRecibos.length !== prevCount;
   } catch (e) {
     ui.loyverseError = "Falta netlify/functions/loyverse.js";
+    return false;
   }
 }
 
@@ -1363,19 +1426,20 @@ function render() {
     ? `<span class="candado-badge">DESDE ${new Date(state.hora_corte_utc_iso).toLocaleString("es-MX", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>`
     : "";
 
-  const cloudBadge = ui.cloudSyncOk
-    ? `<span style="color:#4ade80;">| NUBE ACTIVA</span>`
-    : `<span style="color:#fbbf24;">| SOLO LOCAL</span>`;
+  const cloudDot = ui.cloudSyncOk
+    ? `<span class="status-dot online" title="Nube activa"></span>`
+    : `<span class="status-dot local" title="Solo local"></span>`;
 
   let html = `
     <div class="header-bar">
       <div class="header-left">
+        <img class="header-logo" src="${CONFIG_DEFAULTS.LOGO_ETIQUETA_URL}" alt="Logo" onerror="this.style.display='none'" />
         <div>
-          <h1 class="header-title">Tablero de Producción</h1>
+          <h1 class="header-title">${ICONS.board}<span>Tablero de Producción</span></h1>
           <div class="sub-brand">
             <span>MOSTACHO BOTANAS</span>
-            ${cloudBadge}
-            <span class="sync-txt">| SYNC: ${escapeHtml(ui.lastSyncTime)}</span>
+            ${cloudDot}
+            <span class="sync-txt">SYNC: ${escapeHtml(ui.lastSyncTime)}</span>
             ${candadoHtml}
             ${ui.loyverseError ? `<span style="color:#fbbf24;">(${escapeHtml(ui.loyverseError)})</span>` : ""}
           </div>
@@ -1518,7 +1582,7 @@ function renderTicketsView(recibos, ahoraSec) {
 
   if (ui.subtab === "GESTION") {
     h += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;font-weight:900;">PEDIDOS</h3>
+      <h3 class="section-title-ico">${ICONS.bag}<span>PEDIDOS</span></h3>
       <button class="primary" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
     </div>`;
     h += renderSearchInputHtml(
@@ -1538,7 +1602,7 @@ function renderTicketsView(recibos, ahoraSec) {
     <div id="tickets-list-container">${buildTicketsCardsHtml(recibos)}</div>`;
   } else if (ui.subtab === "RUTA") {
     h += `<div class="section-banner">
-      <h3 style="margin:0;">RUTA DE ENTREGA</h3>
+      <h3 class="section-title-ico">${ICONS.route}<span>RUTA DE ENTREGA</span></h3>
       <button class="primary" onclick="openScannerModal('ENTREGAR','','ESCANEAR EN RUTA')">ESCÁNER</button>
     </div>`;
     if (ui.lastScanMsg) {
@@ -1609,7 +1673,7 @@ function renderTicketsView(recibos, ahoraSec) {
       const pend = pedidosPagos.filter(p => !p.pagado);
       const pagados = pedidosPagos.filter(p => p.pagado);
       h += `<div class="section-banner">
-        <h3 style="margin:0;">PAGOS Y ABONOS</h3>
+        <h3 class="section-title-ico">${ICONS.wallet}<span>PAGOS Y ABONOS</span></h3>
         <div style="display:flex;gap:6px;">
           <button class="primary" onclick="cargarPagosSupabase().then(n=>{showToast('Sincronizados '+(n??0)+' pagos','ok');render();})">RECARGAR</button>
           <button onclick="ui.pagosUnlocked=false;render()">BLOQUEAR</button>
@@ -1688,6 +1752,7 @@ function buildTicketsCardsHtml(recibos) {
     const cod = state.codigos_clientes_tickets[tid] || "";
     const nota = state.notas_personalizadas_tickets[tid] || String(r.note || "").trim().toUpperCase();
     const hdrCls = (comp || mod === "PASAR A RECOGER") ? "green" : "blue";
+    const modIcon = (mod === "PASAR A RECOGER") ? ICONS.storeLg : ICONS.truckLg;
 
     const daysChips = [...appConfig.dias_entrega_activos.map(d => {
       const act = d === dia;
@@ -1697,10 +1762,13 @@ function buildTicketsCardsHtml(recibos) {
     out += `<div class="ticket-card ${fijado ? "pinned" : ""}" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;${comp ? "opacity:0.75;" : ""}">
       <div class="ticket-hdr ${hdrCls}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-          <div>
-            <div style="font-size:18px;font-weight:900;${comp ? "text-decoration:line-through;" : ""}">${escapeHtml(tit)}</div>
-            <div style="font-size:11px;opacity:0.9;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
-            ${nota ? `<div style="margin-top:6px;background:#0b0f19;color:#fde047;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${modIcon}
+            <div>
+              <div style="font-size:18px;font-weight:900;line-height:1.1;${comp ? "text-decoration:line-through;" : ""}">${escapeHtml(tit)}</div>
+              <div style="font-size:11px;opacity:0.9;margin-top:2px;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
+              ${nota ? `<div style="margin-top:6px;background:#0b0f19;color:#fde047;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
+            </div>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             ${fijado ? `<span class="pill amber">FIJADO</span>` : ""}
@@ -2003,22 +2071,29 @@ setInterval(() => {
 
 async function init() {
   render();
+  hideNetlifyBadge();
   await Promise.all([cargarEstadoSupabase(), cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
   render();
 
+  // Sincronización fluida en tiempo real con Supabase (cada 2s, solo re-dibuja si hubo cambios)
   setInterval(async () => {
     const anyModal = document.querySelector(".modal-backdrop.open");
     const activeTag = document.activeElement ? document.activeElement.tagName : "";
     const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
     if (anyModal || isTyping) return;
     const huboCambiosNube = await cargarEstadoSupabase();
-    if (ui.vista === "TABLERO") {
-      await fetchLoyverseReceipts();
-      render();
-    } else if (huboCambiosNube) {
-      render();
-    }
-  }, 6000);
+    if (huboCambiosNube) render();
+  }, 2000);
+
+  // Refresco de recibos nuevos desde Loyverse (cada 12s en segundo plano)
+  setInterval(async () => {
+    const anyModal = document.querySelector(".modal-backdrop.open");
+    const activeTag = document.activeElement ? document.activeElement.tagName : "";
+    const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
+    if (anyModal || isTyping) return;
+    const huboCambiosLoy = await fetchLoyverseReceipts();
+    if (huboCambiosLoy) render();
+  }, 12000);
 }
 
 init();
