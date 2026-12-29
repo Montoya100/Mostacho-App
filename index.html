@@ -30,7 +30,7 @@
       color-scheme: dark; min-height: 100vh;
     }
     .app-container {
-      max-width: 100%; padding: 8px 10px 70px 10px; margin: 0 auto;
+      max-width: 100%; padding: 8px 10px 108px 10px; margin: 0 auto;
     }
     /* Header */
     .header-bar {
@@ -38,7 +38,6 @@
       flex-wrap: wrap; margin-bottom: 8px;
     }
     .header-left { display: flex; align-items: center; gap: 10px; }
-    .header-logo { height: 38px; width: auto; object-fit: contain; border-radius: 6px; }
     .header-title { font-weight: 900; font-size: 18px; line-height: 1.1; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
     .sub-brand { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #9ca3af; font-weight: 800; letter-spacing: 0.5px; flex-wrap: wrap; }
     .sync-txt { color: #38bdf8; }
@@ -47,7 +46,40 @@
       background: var(--bg-card); border-radius: 12px; padding: 6px 14px;
       font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 900; white-space: nowrap;
     }
-    .nav-group { display: flex; gap: 6px; }
+    /* Barra de búsqueda estilo Instagram */
+    .ig-search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+      width: 100%;
+    }
+    .ig-search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      stroke: #94a3b8;
+      pointer-events: none;
+    }
+    .ig-search-input {
+      width: 100%;
+      height: 40px;
+      background: #1a2234;
+      border: 1px solid #28354d;
+      border-radius: 999px;
+      padding: 0 16px 0 40px;
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .ig-search-input::placeholder { color: #64748b; }
+    .ig-search-input:focus {
+      border-color: var(--blue);
+      background: #1f293f;
+    }
     /* Buttons */
     button, .btn {
       background: var(--bg-card); color: #ffffff; border: none; border-radius: 10px;
@@ -122,7 +154,6 @@
       margin-bottom: 18px; border-bottom: 4px solid #1e293b;
     }
     .ticket-card.pinned { border-top: 4px solid var(--amber); }
-    .ticket-card.focused { border-top: 4px solid var(--orange); }
     .ticket-hdr { border-radius: 18px 18px 12px 12px; padding: 14px 16px 24px 16px; color: #fff; }
     .ticket-hdr.blue { background: #0077ed; }
     .ticket-hdr.green { background: #15803d; }
@@ -145,7 +176,6 @@
     .pill-dia { background: #1e3a8a; color: #bfdbfe; }
     .pill-paq { background: #1d4ed8; color: #dbeafe; }
     .pill-debe { background: #dc2626; color: #fff; }
-    .pill-abono { background: #d97706; color: #fff; }
     .pill-pagado { background: #15803d; color: #fff; }
     /* Section Banners & KPIs */
     .section-banner { background: #172554; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -163,22 +193,63 @@
     .panel { background: #0f172a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    /* Footer */
-    .footer-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card);
-      padding: 9px 14px; display: flex; justify-content: center; align-items: center;
-      font-size: 12px; font-weight: 900; z-index: 900; border-top: 1px solid #1e293b;
+
+    /* Navbar inferior flotante estilo Instagram */
+    .floating-navbar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      height: 62px;
+      background: rgba(18, 24, 39, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      z-index: 1000;
     }
-    .footer-bar .num-tag { font-family: 'JetBrains Mono', monospace; color: var(--green-light); font-size: 14px; margin-left: 6px; }
-    .fab-floating {
-      position: fixed; bottom: 50px; right: 14px; z-index: 950; background: #0f172a;
-      color: #fff; text-decoration: none; padding: 9px 14px; border-radius: 999px;
-      font-weight: 900; font-size: 11px; display: inline-flex; align-items: center; gap: 8px;
-      border: 1px solid #334155; cursor: pointer;
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
     }
-    .fab-badge { background: var(--blue); padding: 1px 8px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; }
-    .net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-light); display: inline-block; }
-    .net-dot.offline { background: var(--red-light); }
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
+    .nav-item.active {
+      color: #ffffff;
+      background: var(--blue);
+    }
+    .nav-item.active svg { stroke-width: 2.4; }
+
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 2000;
@@ -211,6 +282,22 @@
 <body>
   <div id="toast-container" class="toast-container"></div>
   <div id="app" class="app-container"></div>
+
+  <!-- NAVBAR FLOTANTE INFERIOR ESTILO INSTAGRAM -->
+  <nav id="floating-navbar" class="floating-navbar" aria-label="Navegación principal">
+    <button class="nav-item active" data-vista="TABLERO" onclick="setVista('TABLERO')">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/></svg>
+      <span>Tablero</span>
+    </button>
+    <button class="nav-item" data-vista="TICKETS" onclick="setVista('TICKETS')">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span>Pedidos</span>
+    </button>
+    <button class="nav-item" data-vista="AJUSTES" onclick="setVista('AJUSTES')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
 
   <!-- MODAL ESCÁNER -->
   <div id="modal-scanner" class="modal-backdrop">
@@ -246,7 +333,7 @@
     <div class="modal-box">
       <div class="modal-hdr">
         <h3 style="margin:0;font-size:16px;font-weight:900;">CONFIGURAR PEDIDO</h3>
-        <button class="red" onclick="closeConfigTicketModal()" style="height:30px;">✕</button>
+        <button class="red" onclick="closeConfigTicketModal()" style="height:30px;">X</button>
       </div>
       <div id="config-ticket-body"></div>
     </div>
@@ -257,16 +344,13 @@
     <div class="modal-box">
       <div class="modal-hdr">
         <h3 style="margin:0;font-size:16px;font-weight:900;">PEDIDO DEL CLIENTE</h3>
-        <button class="red" onclick="closeDetalleRutaModal()" style="height:30px;">✕</button>
+        <button class="red" onclick="closeDetalleRutaModal()" style="height:30px;">X</button>
       </div>
       <div id="detalle-ruta-body"></div>
     </div>
   </div>
 
 <script>
-// ============================================================
-// 0. CONFIGURACIÓN Y CREDENCIALES (IGUAL QUE EN app.py)
-// ============================================================
 const CONFIG_DEFAULTS = {
   SUPABASE_URL: "https://paajihqqjhuiawjaciwz.supabase.co",
   SUPABASE_KEY: "sb_publishable_TmkCiYNAeyotsGA1flNNKA__SNtJPVX",
@@ -345,14 +429,14 @@ if (!state.hora_corte_utc_iso) {
   state.hora_corte_utc_iso = now.toISOString();
 }
 
-// Estado de navegación UI (no persistido)
 let ui = {
-  vista: "TABLERO", // TABLERO | TICKETS | AJUSTES
-  subtab: "GESTION", // GESTION | RUTA | PAGOS
-  ajustesTab: "PEDIDO", // PEDIDO | CLIENTES | TABLERO | SISTEMA
+  vista: "TABLERO",
+  subtab: "GESTION",
+  ajustesTab: "PEDIDO",
   pagosUnlocked: false,
   filtroDiaTickets: "TODOS LOS DÍAS",
   filtroModTickets: "TODAS LAS MODALIDADES",
+  filtroPedidosTxt: "",
   filtroDiaRuta: "TODOS LOS DÍAS",
   filtroModRuta: "PEDIDO EN RUTA",
   soloPendRuta: false,
@@ -373,9 +457,6 @@ function persist() {
   saveJson(LS_STATE_KEY, state);
 }
 
-// ============================================================
-// 1. UTILIDADES, TOAST, SONIDO, ICONOS
-// ============================================================
 function showToast(msg, type = "info") {
   const cont = document.getElementById("toast-container");
   const el = document.createElement("div");
@@ -469,9 +550,6 @@ function getSupabaseHeaders(extra = {}) {
   }, extra);
 }
 
-// ============================================================
-// 2. SUPABASE API (CLIENTES Y ADEUDOS/PAGOS)
-// ============================================================
 async function cargarClientesSupabase() {
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?select=*`;
@@ -602,9 +680,6 @@ function buscarClienteBase(codigo = "", nombre = "") {
   return null;
 }
 
-// ============================================================
-// 3. LOYVERSE API (POLLING SEGURO CON MANEJO DE CORS)
-// ============================================================
 async function fetchLoyverseReceipts() {
   try {
     const minStr = new Date(state.hora_corte_utc_iso).toISOString().split(".")[0] + "Z";
@@ -648,13 +723,17 @@ async function fetchLoyverseReceipts() {
       ui.lastSyncTime = lastDt.toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour12: false });
     }
   } catch (e) {
-    ui.loyverseError = "CORS/Red al leer Loyverse directo";
+    ui.loyverseError = "Requiere proxy CORS / Netlify Function para Loyverse";
   }
 }
 
-// ============================================================
-// 4. LÓGICA DE PEDIDOS, TABLERO, RUTA Y PAGOS
-// ============================================================
+async function syncManual() {
+  showToast("Sincronizando...", "info");
+  await Promise.all([cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
+  render();
+  if (!ui.loyverseError) showToast("Sincronizado con Loyverse y Supabase", "ok");
+}
+
 function extraerPedidoConfigurado(rec, idx) {
   const tid = getTicketId(rec, idx);
   const custApi = rec.customer_name || (rec.customer && rec.customer.name) || "";
@@ -734,7 +813,12 @@ function getConteoProductos(recibos) {
   return { conteo, infinitos };
 }
 
-// Acciones de estado
+function updateNavbarActive() {
+  document.querySelectorAll("#floating-navbar .nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-vista") === ui.vista);
+  });
+}
+
 function setVista(v) { ui.vista = v; render(); }
 function setSubtab(s) { ui.vista = "TICKETS"; ui.subtab = s; render(); }
 function setAjustesTab(t) { ui.ajustesTab = t; render(); }
@@ -773,7 +857,7 @@ function toggleUrgente(prod) {
     showToast(`Urgente retirado de ${prod}`);
   } else {
     state.urgentes_activos.push(prod);
-    showToast(`¡${prod} marcado como URGENTE!`, "err");
+    showToast(`${prod} marcado como URGENTE`, "err");
   }
   persist(); render();
 }
@@ -841,7 +925,7 @@ function registrarAbono(tid, montoTotal) {
   if (montoTotal > 0 && nuevo >= montoTotal) {
     if (!state.pagos_ruta_tickets.includes(tid)) state.pagos_ruta_tickets.push(tid);
     pagado = true;
-    showToast("¡Liquidado! Pedido PAGADO", "ok");
+    showToast("Liquidado: Pedido PAGADO", "ok");
   } else {
     state.pagos_ruta_tickets = state.pagos_ruta_tickets.filter(x => x !== tid);
     showToast(`Abono acumulado: ${formatMoney(nuevo)}`, "ok");
@@ -903,9 +987,6 @@ function restaurarEstado() {
   render();
 }
 
-// ============================================================
-// 5. MODALES: ESCÁNER, ETIQUETA 40x30, CONFIGURAR PEDIDO, DETALLE RUTA
-// ============================================================
 let html5Qr = null;
 let scanMode = "CARGAR_A_RUTA";
 let scanTargetTid = "";
@@ -944,8 +1025,7 @@ function closeScannerModal() {
 }
 
 function submitManualScan() {
-  const val = document.getElementById("inp-manual-scan").value;
-  handleScanResult(val);
+  handleScanResult(document.getElementById("inp-manual-scan").value);
 }
 
 function handleScanResult(codeRaw) {
@@ -1005,7 +1085,6 @@ function handleScanResult(codeRaw) {
   render();
 }
 
-// ETIQUETA 40x30 MM
 let labelDataUrl = "";
 function openLabelModal(cliente, codigo) {
   const cod = String(codigo || "CLIENTE").trim().toUpperCase();
@@ -1063,7 +1142,6 @@ function printLabelImage() {
   w.document.close();
 }
 
-// CONFIGURAR TICKET MODAL
 function openConfigTicketModal(tid, defaultCliente, defaultCod, defaultDia, defaultMod, defaultPaq, defaultNota) {
   const diasOpts = ["SIN ASIGNAR", ...appConfig.dias_entrega_activos].map(d => `<option value="${d}" ${d === defaultDia ? "selected" : ""}>${d}</option>`).join("");
   const cliOpts = [`<option value="">MANUAL / SIN SELECCIONAR</option>`, ...appConfig.clientes_base.map(c => `<option value="${escapeHtml(c.codigo)}" ${c.codigo === defaultCod ? "selected" : ""}>${escapeHtml(c.codigo)} · ${escapeHtml(c.nombre)}</option>`)].join("");
@@ -1121,7 +1199,6 @@ function saveConfigTicket(tid) {
 }
 function closeConfigTicketModal() { document.getElementById("modal-config-ticket").classList.remove("open"); }
 
-// DETALLE PEDIDO RUTA MODAL
 function openDetalleRutaModal(tid) {
   const recibos = getRecibosActivos();
   const rec = recibos.find((r, i) => getTicketId(r, i) === tid);
@@ -1146,23 +1223,22 @@ function openDetalleRutaModal(tid) {
         ${cod ? `<span class="pill pill-code">COD: ${escapeHtml(cod)}</span>` : ""}
         ${dia ? `<span class="pill pill-dia">${escapeHtml(dia)}</span>` : ""}
         <span class="pill pill-paq">${totPaq} PAQ(S)</span>
-        <span class="pill ${pag ? "pill-pagado" : "pill-debe"}">${pag ? "✓ PAGADO" : "PAGO PENDIENTE"}</span>
+        <span class="pill ${pag ? "pill-pagado" : "pill-debe"}">${pag ? "PAGADO" : "PAGO PENDIENTE"}</span>
       </div>
     </div>
     <div style="margin-bottom:12px;">${itemsHtml}</div>
     <div class="grid-2">
-      <button class="${ent ? "" : "green"}" onclick="toggleEntregaRuta('${escapeHtml(tid)}');openDetalleRutaModal('${escapeHtml(tid)}')">${ent ? "✓ ENTREGADO" : "MARCAR ENTREGADO"}</button>
-      <button class="${pag ? "" : "primary"}" onclick="togglePagoRuta('${escapeHtml(tid)}');openDetalleRutaModal('${escapeHtml(tid)}')">${pag ? "✓ PAGADO" : "MARCAR PAGADO"}</button>
+      <button class="${ent ? "" : "green"}" onclick="toggleEntregaRuta('${escapeHtml(tid)}');openDetalleRutaModal('${escapeHtml(tid)}')">${ent ? "ENTREGADO" : "MARCAR ENTREGADO"}</button>
+      <button class="${pag ? "" : "primary"}" onclick="togglePagoRuta('${escapeHtml(tid)}');openDetalleRutaModal('${escapeHtml(tid)}')">${pag ? "PAGADO" : "MARCAR PAGADO"}</button>
     </div>
   `;
   document.getElementById("modal-detalle-ruta").classList.add("open");
 }
 function closeDetalleRutaModal() { document.getElementById("modal-detalle-ruta").classList.remove("open"); }
 
-// ============================================================
-// 6. RENDERIZADO DE VISTAS
-// ============================================================
 function renderPublicQR(codRaw) {
+  const nav = document.getElementById("floating-navbar");
+  if (nav) nav.style.display = "none";
   const cod = String(codRaw || "").trim().toUpperCase();
   const recibos = getRecibosActivos();
   const cli = buscarClienteBase(cod, "");
@@ -1194,7 +1270,7 @@ function renderPublicQR(codRaw) {
       const ent = state.entregas_ruta_tickets.includes(m.tid);
       const carg = Number(state.paquetes_cargados_tickets[m.tid] || 0);
       const tot = Number(m.r.total_money || state.montos_manuales_tickets[m.tid] || 0);
-      const stTxt = ent ? "✓ ENTREGADO" : (carg > 0 ? "EN RUTA" : "EN PREPARACIÓN");
+      const stTxt = ent ? "ENTREGADO" : (carg > 0 ? "EN RUTA" : "EN PREPARACIÓN");
       const stBg = ent ? "#15803d" : (carg > 0 ? "#ea580c" : "#0077ed");
       html += `<div class="pub-card">
         <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
@@ -1225,11 +1301,20 @@ function entrarDesdeQrPin(cod) {
     const u = new URL(window.location.href);
     u.searchParams.delete("ver");
     window.history.replaceState({}, "", u.toString());
+    const nav = document.getElementById("floating-navbar");
+    if (nav) nav.style.display = "flex";
     scanMode = "ENTREGAR"; scanTargetTid = "";
     handleScanResult(cod);
   } else {
     showToast("PIN incorrecto", "err");
   }
+}
+
+function renderSearchInputHtml(placeholder, value, onInputJs, inputId) {
+  return `<div class="ig-search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="${inputId}" class="ig-search-input" type="search" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" oninput="${onInputJs}" />
+  </div>`;
 }
 
 function render() {
@@ -1239,12 +1324,14 @@ function render() {
     renderPublicQR(verParam);
     return;
   }
+  const nav = document.getElementById("floating-navbar");
+  if (nav) nav.style.display = "flex";
+  updateNavbarActive();
 
   const recibos = getRecibosActivos();
   const { conteo, infinitos } = getConteoProductos(recibos);
   const ahoraSec = Date.now() / 1000;
 
-  // Métricas
   let piezasTotales = 0, piezasPendientes = 0;
   Object.entries(conteo).forEach(([prod, cant]) => {
     if (infinitos.has(prod)) {
@@ -1253,14 +1340,12 @@ function render() {
     } else {
       piezasTotales += cant;
       const marc = Number(state.cantidades_al_completar[prod] || 0);
-      if (state.completados.includes(prod)) piezasPendientes += Math.max(0, cant - marc);
-      else piezasPendientes += Math.max(0, cant - marc);
+      piezasPendientes += Math.max(0, cant - marc);
     }
   });
   const piezasCompletadas = Math.max(0, piezasTotales - piezasPendientes);
   const pct = piezasTotales > 0 ? Math.round((piezasCompletadas / piezasTotales) * 100) : 100;
 
-  // Notas banner
   const notas = (state.notas_tablero || []).filter(n => n && n.trim());
   let notaBannerHtml = "";
   if (notas.length > 0) {
@@ -1285,11 +1370,9 @@ function render() {
           </div>
         </div>
       </div>
-      <div class="clock-box" id="live-clock">${getHoraMexicoStr()}</div>
-      <div class="nav-group">
-        <button class="${ui.vista === "TABLERO" ? "primary" : ""}" onclick="setVista('TABLERO')">TABLERO</button>
-        <button class="${ui.vista === "TICKETS" ? "primary" : ""}" onclick="setVista('TICKETS')">PEDIDOS</button>
-        <button class="${ui.vista === "AJUSTES" ? "primary" : ""}" onclick="setVista('AJUSTES')">AJUSTES</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="primary" style="height:32px;font-size:11px;" onclick="syncManual()">SYNC</button>
+        <div class="clock-box" id="live-clock">${getHoraMexicoStr()}</div>
       </div>
     </div>
     ${notaBannerHtml}
@@ -1309,7 +1392,6 @@ function render() {
     html += renderAjustesView();
   }
 
-  html += `<div class="footer-bar">PIEZAS PROCESADAS HOY:<span class="num-tag">${piezasCompletadas} / ${piezasTotales}</span></div>`;
   document.getElementById("app").innerHTML = html;
 }
 
@@ -1320,7 +1402,7 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
   }
   if (piezasPendientes === 0 && !state.descartar_celebracion) {
     return `<div class="panel" style="text-align:center;padding:28px;">
-      <h2 style="color:#facc15;margin:0 0 8px 0;">¡PRODUCCIÓN COMPLETADA!</h2>
+      <h2 style="color:#facc15;margin:0 0 8px 0;">PRODUCCIÓN COMPLETADA</h2>
       <p style="color:#e2e8f0;margin:0 0 14px 0;">Todo el trabajo de hoy ha sido terminado.</p>
       <button class="primary" onclick="state.descartar_celebracion=true;persist();render()">VER TABLERO</button>
     </div>`;
@@ -1363,7 +1445,7 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
           ${colab ? `<div class="card-colab">${escapeHtml(colab)}</div>` : ""}
         </div>
         <div class="card-controls">
-          <button style="background:#1e293b;" onclick='toggleProductoCompletado(${JSON.stringify(prod)}, ${JSON.stringify(mostrar)})'>${comp ? "✓ LISTO" : "TERMINAR"}</button>
+          <button style="background:#1e293b;" onclick='toggleProductoCompletado(${JSON.stringify(prod)}, ${JSON.stringify(mostrar)})'>${comp ? "LISTO" : "TERMINAR"}</button>
           <select style="height:36px;" onchange='asignarColaborador(${JSON.stringify(prod)}, this.value)'>${opts}</select>
         </div>
       </div>`;
@@ -1380,6 +1462,25 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
     </div>` + renderGrid(terminados);
   }
   return out;
+}
+
+function filterTicketsList(recibos) {
+  const q = ui.filtroPedidosTxt.trim().toUpperCase();
+  return recibos.filter((r, idx) => {
+    const tid = getTicketId(r, idx);
+    const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
+    const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
+    const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
+    if (ui.filtroDiaTickets !== "TODOS LOS DÍAS" && dia !== ui.filtroDiaTickets) return false;
+    if (ui.filtroModTickets !== "TODAS LAS MODALIDADES" && mod !== ui.filtroModTickets) return false;
+    if (q) {
+      const tit = String(state.titulos_personalizados_tickets[tid] || r.customer_name || "").toUpperCase();
+      const cod = String(state.codigos_clientes_tickets[tid] || "").toUpperCase();
+      const fol = String(r.receipt_number || "").toUpperCase();
+      if (!tit.includes(q) && !cod.includes(q) && !fol.includes(q)) return false;
+    }
+    return true;
+  });
 }
 
 function renderTicketsView(recibos, ahoraSec) {
@@ -1409,6 +1510,12 @@ function renderTicketsView(recibos, ahoraSec) {
       <h3 style="margin:0;font-weight:900;">PEDIDOS</h3>
       <button class="primary" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
     </div>`;
+    h += renderSearchInputHtml(
+      "Buscar pedido, cliente, código o folio...",
+      ui.filtroPedidosTxt,
+      "ui.filtroPedidosTxt=this.value;renderTicketsListOnly();",
+      "search-pedidos-input"
+    );
     h += `<div class="grid-2" style="margin-bottom:10px;">
       <select onchange="ui.filtroDiaTickets=this.value;render()">
         ${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos, "SIN ASIGNAR"].map(d => `<option ${d === ui.filtroDiaTickets ? "selected" : ""}>${d}</option>`).join("")}
@@ -1416,81 +1523,12 @@ function renderTicketsView(recibos, ahoraSec) {
       <select onchange="ui.filtroModTickets=this.value;render()">
         ${["TODAS LAS MODALIDADES", "PEDIDO EN RUTA", "PASAR A RECOGER"].map(m => `<option ${m === ui.filtroModTickets ? "selected" : ""}>${m}</option>`).join("")}
       </select>
-    </div>`;
-
-    if (recibos.length === 0) {
-      h += `<div class="panel" style="text-align:center;color:#94a3b8;">Sin pedidos en este periodo.</div>`;
-    } else {
-      recibos.forEach((r, idx) => {
-        const tid = getTicketId(r, idx);
-        const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
-        const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
-        const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
-        if (ui.filtroDiaTickets !== "TODOS LOS DÍAS" && dia !== ui.filtroDiaTickets) return;
-        if (ui.filtroModTickets !== "TODAS LAS MODALIDADES" && mod !== ui.filtroModTickets) return;
-
-        const items = r.line_items || [];
-        let listosCount = 0;
-        items.forEach((it, ii) => {
-          const uid = `${tid}_${ii}_${getLineItemName(it)}`;
-          if (state.tickets_completados_items.includes(uid)) listosCount++;
-        });
-        const comp = items.length > 0 && listosCount === items.length;
-        const fijado = state.tickets_fijados.includes(tid);
-        const paq = Number(state.paquetes_tickets[tid] || 1);
-        const tit = state.titulos_personalizados_tickets[tid] || String(r.customer_name || "").toUpperCase() || `PEDIDO #${r.receipt_number || "S/N"}`;
-        const cod = state.codigos_clientes_tickets[tid] || "";
-        const nota = state.notas_personalizadas_tickets[tid] || String(r.note || "").trim().toUpperCase();
-        const hdrCls = (comp || mod === "PASAR A RECOGER") ? "green" : "blue";
-
-        const daysChips = [...appConfig.dias_entrega_activos.map(d => {
-          const act = d === dia;
-          return `<span class="day-chip ${act ? "active" : ""}" style="${act ? "background:" + (ESTILOS_DIAS[d] || "#0077ed") : ""}">${ABREV_DIAS[d]}</span>`;
-        }), `<span class="day-chip ${dia === "SIN ASIGNAR" ? "active" : ""}" style="${dia === "SIN ASIGNAR" ? "background:#475569" : ""}">SIN DÍA</span>`].join("");
-
-        h += `<div class="ticket-card ${fijado ? "pinned" : ""}">
-          <div class="ticket-hdr ${hdrCls}">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-              <div>
-                <div style="font-size:18px;font-weight:900;">${escapeHtml(tit)}</div>
-                <div style="font-size:11px;opacity:0.9;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
-                ${nota ? `<div style="margin-top:6px;background:#fff;color:#0f172a;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
-              </div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                ${fijado ? `<span class="pill amber">FIJADO</span>` : ""}
-                ${cod ? `<span class="pill" style="background:#0f172a;color:#fef08a;">COD: ${escapeHtml(cod)}</span>` : ""}
-                <span class="pill" style="background:#fff;color:${hdrCls === "green" ? "#15803d" : "#0077ed"};">${listosCount}/${items.length} LISTOS</span>
-              </div>
-            </div>
-          </div>
-          <div class="ticket-days-pill">${daysChips}</div>
-          <div class="ticket-actions">
-            <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#f1f5f9;color:#0f172a;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')">${fijado ? "FIJADO" : "FIJAR"}</button>
-            <button style="background:${paq > 1 ? "#0077ed" : "#e0f2fe"};color:${paq > 1 ? "#fff" : "#0369a1"};" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')">${paq} PAQ.</button>
-            <button class="primary" onclick='openScannerModal("CARGAR_A_RUTA", ${JSON.stringify(tid)}, ${JSON.stringify(tit)})'>ESCANEAR</button>
-            <button style="background:#0f172a;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})'>IMPRIMIR</button>
-            <button style="background:#f1f5f9;color:#0f172a;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})'>CONFIG.</button>
-          </div>`;
-
-        items.forEach((it, ii) => {
-          const full = getLineItemName(it);
-          const uid = `${tid}_${ii}_${full}`;
-          const done = state.tickets_completados_items.includes(uid);
-          const urg = state.urgentes_activos.includes(full);
-          const colab = state.asignaciones_productos[full] || "";
-          const bg = done ? "#15803d" : (urg ? "#b91c1c" : (colab ? "#ea580c" : "#dc2626"));
-          h += `<div class="ticket-item-row">
-            <button class="ticket-item-btn ${done ? "done" : ""}" style="background:${bg};" onclick='toggleTicketItem(${JSON.stringify(uid)})'>${Number(it.quantity||1)}X ${escapeHtml(full.toUpperCase())}${colab ? " · " + escapeHtml(colab) : ""}</button>
-            <button style="height:auto;min-height:58px;background:${urg ? "#dc2626" : "#1e293b"};" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
-          </div>`;
-        });
-        h += `</div>`;
-      });
-    }
+    </div>
+    <div id="tickets-list-container">${buildTicketsCardsHtml(recibos)}</div>`;
   } else if (ui.subtab === "RUTA") {
     h += `<div class="section-banner">
       <h3 style="margin:0;">RUTA DE ENTREGA</h3>
-      <button class="primary" onclick="openScannerModal('ENTREGAR','','ESCANEAR EN RUTA')">ESCANEAR</button>
+      <button class="primary" onclick="openScannerModal('ENTREGAR','','ESCANEAR EN RUTA')">ESCÁNER</button>
     </div>`;
     if (ui.lastScanMsg) {
       h += `<div class="panel" style="border-left:4px solid ${ui.lastScanMsg.type === "ok" ? "#22c55e" : "#f87171"};">${escapeHtml(ui.lastScanMsg.text)}</div>`;
@@ -1537,15 +1575,15 @@ function renderTicketsView(recibos, ahoraSec) {
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             ${p.codigo_cliente ? `<span class="pill pill-code">${escapeHtml(p.codigo_cliente)}</span>` : ""}
             <span class="pill pill-dia">${escapeHtml(p.dia)}</span>
-            <span class="pill ${p.pagado ? "pill-pagado" : "pill-debe"}">${p.pagado ? "✓ PAGADO" : "DEBE"}</span>
+            <span class="pill ${p.pagado ? "pill-pagado" : "pill-debe"}">${p.pagado ? "PAGADO" : "DEBE"}</span>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:10% 10% 18% 30% 30%;gap:2%;">
           <button ${idx === 0 ? "disabled" : ""} onclick='moverParadaRuta(${JSON.stringify(p.ticket_id)}, -1, ${JSON.stringify(visIds)})'>▲</button>
           <button ${idx === visibles.length - 1 ? "disabled" : ""} onclick='moverParadaRuta(${JSON.stringify(p.ticket_id)}, 1, ${JSON.stringify(visIds)})'>▼</button>
           <button onclick='openDetalleRutaModal(${JSON.stringify(p.ticket_id)})'>VER</button>
-          <button class="${p.entregado ? "green" : "primary"}" onclick='toggleEntregaRuta(${JSON.stringify(p.ticket_id)})'>${p.entregado ? "✓ LISTO" : "ENTREGAR"}</button>
-          <button class="${p.pagado ? "green" : "red"}" onclick='togglePagoRuta(${JSON.stringify(p.ticket_id)})'>${p.pagado ? "✓ PAGADO" : "COBRAR"}</button>
+          <button class="${p.entregado ? "green" : "primary"}" onclick='toggleEntregaRuta(${JSON.stringify(p.ticket_id)})'>${p.entregado ? "LISTO" : "ENTREGAR"}</button>
+          <button class="${p.pagado ? "green" : "red"}" onclick='togglePagoRuta(${JSON.stringify(p.ticket_id)})'>${p.pagado ? "PAGADO" : "COBRAR"}</button>
         </div>
       </div>`;
     });
@@ -1599,6 +1637,103 @@ function renderTicketsView(recibos, ahoraSec) {
   return h;
 }
 
+function buildTicketsCardsHtml(recibos) {
+  const list = filterTicketsList(recibos);
+  if (list.length === 0) {
+    return `<div class="panel" style="text-align:center;color:#94a3b8;">No hay pedidos que coincidan con tu búsqueda.</div>`;
+  }
+  let out = "";
+  list.forEach((r, idx) => {
+    const tid = getTicketId(r, idx);
+    const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
+    const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
+    const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
+
+    const items = r.line_items || [];
+    let listosCount = 0;
+    items.forEach((it, ii) => {
+      const uid = `${tid}_${ii}_${getLineItemName(it)}`;
+      if (state.tickets_completados_items.includes(uid)) listosCount++;
+    });
+    const comp = items.length > 0 && listosCount === items.length;
+    const fijado = state.tickets_fijados.includes(tid);
+    const paq = Number(state.paquetes_tickets[tid] || 1);
+    const tit = state.titulos_personalizados_tickets[tid] || String(r.customer_name || "").toUpperCase() || `PEDIDO #${r.receipt_number || "S/N"}`;
+    const cod = state.codigos_clientes_tickets[tid] || "";
+    const nota = state.notas_personalizadas_tickets[tid] || String(r.note || "").trim().toUpperCase();
+    const hdrCls = (comp || mod === "PASAR A RECOGER") ? "green" : "blue";
+
+    const daysChips = [...appConfig.dias_entrega_activos.map(d => {
+      const act = d === dia;
+      return `<span class="day-chip ${act ? "active" : ""}" style="${act ? "background:" + (ESTILOS_DIAS[d] || "#0077ed") : ""}">${ABREV_DIAS[d]}</span>`;
+    }), `<span class="day-chip ${dia === "SIN ASIGNAR" ? "active" : ""}" style="${dia === "SIN ASIGNAR" ? "background:#475569" : ""}">SIN DÍA</span>`].join("");
+
+    out += `<div class="ticket-card ${fijado ? "pinned" : ""}">
+      <div class="ticket-hdr ${hdrCls}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:18px;font-weight:900;">${escapeHtml(tit)}</div>
+            <div style="font-size:11px;opacity:0.9;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
+            ${nota ? `<div style="margin-top:6px;background:#fff;color:#0f172a;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${fijado ? `<span class="pill amber">FIJADO</span>` : ""}
+            ${cod ? `<span class="pill" style="background:#0f172a;color:#fef08a;">COD: ${escapeHtml(cod)}</span>` : ""}
+            <span class="pill" style="background:#fff;color:${hdrCls === "green" ? "#15803d" : "#0077ed"};">${listosCount}/${items.length} LISTOS</span>
+          </div>
+        </div>
+      </div>
+      <div class="ticket-days-pill">${daysChips}</div>
+      <div class="ticket-actions">
+        <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#f1f5f9;color:#0f172a;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')">${fijado ? "FIJADO" : "FIJAR"}</button>
+        <button style="background:${paq > 1 ? "#0077ed" : "#e0f2fe"};color:${paq > 1 ? "#fff" : "#0369a1"};" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')">${paq} PAQ.</button>
+        <button class="primary" onclick='openScannerModal("CARGAR_A_RUTA", ${JSON.stringify(tid)}, ${JSON.stringify(tit)})'>ESCANEAR</button>
+        <button style="background:#0f172a;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})'>IMPRIMIR</button>
+        <button style="background:#f1f5f9;color:#0f172a;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})'>CONFIG.</button>
+      </div>`;
+
+    items.forEach((it, ii) => {
+      const full = getLineItemName(it);
+      const uid = `${tid}_${ii}_${full}`;
+      const done = state.tickets_completados_items.includes(uid);
+      const urg = state.urgentes_activos.includes(full);
+      const colab = state.asignaciones_productos[full] || "";
+      const bg = done ? "#15803d" : (urg ? "#b91c1c" : (colab ? "#ea580c" : "#dc2626"));
+      out += `<div class="ticket-item-row">
+        <button class="ticket-item-btn ${done ? "done" : ""}" style="background:${bg};" onclick='toggleTicketItem(${JSON.stringify(uid)})'>${Number(it.quantity||1)}X ${escapeHtml(full.toUpperCase())}${colab ? " · " + escapeHtml(colab) : ""}</button>
+        <button style="height:auto;min-height:58px;background:${urg ? "#dc2626" : "#1e293b"};" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
+      </div>`;
+    });
+    out += `</div>`;
+  });
+  return out;
+}
+
+function renderTicketsListOnly() {
+  const cont = document.getElementById("tickets-list-container");
+  if (cont) cont.innerHTML = buildTicketsCardsHtml(getRecibosActivos());
+}
+
+function buildClientesListHtml() {
+  const q = ui.filtroClientesTxt.trim().toUpperCase();
+  const filtered = appConfig.clientes_base.filter(c => !q || c.codigo.includes(q) || c.nombre.includes(q));
+  if (!filtered.length) return `<div style="color:#94a3b8;font-size:12px;">Sin clientes para mostrar.</div>`;
+  return filtered.map(c => `<div style="background:#121827;padding:8px 10px;border-radius:10px;margin-bottom:6px;">
+    <div><strong style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${escapeHtml(c.codigo)}</strong> <strong>${escapeHtml(c.nombre)}</strong></div>
+    <div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">${escapeHtml(c.dia_habitual || "SIN DÍA")} · ${escapeHtml(c.modalidad_habitual)}</div>
+    <div class="grid-3">
+      <button onclick="ui.clienteEditCodigo='${escapeHtml(c.codigo)}';render()">EDITAR</button>
+      <button onclick='openLabelModal(${JSON.stringify(c.nombre)}, ${JSON.stringify(c.codigo)})'>ETIQUETA</button>
+      <button class="red" onclick="eliminarClienteForm('${escapeHtml(c.codigo)}')">ELIMINAR</button>
+    </div>
+  </div>`).join("");
+}
+
+function renderClientesListOnly() {
+  const cont = document.getElementById("clientes-list-container");
+  if (cont) cont.innerHTML = buildClientesListHtml();
+}
+
 function renderAjustesView() {
   let h = `<div class="tabs-bar">
     <button class="${ui.ajustesTab === "PEDIDO" ? "primary" : ""}" onclick="setAjustesTab('PEDIDO')">Nuevo Pedido</button>
@@ -1632,11 +1767,6 @@ function renderAjustesView() {
     </div>`;
   } else if (ui.ajustesTab === "CLIENTES") {
     const editObj = ui.clienteEditCodigo ? buscarClienteBase(ui.clienteEditCodigo, "") : null;
-    const filtered = appConfig.clientes_base.filter(c => {
-      if (!ui.filtroClientesTxt) return true;
-      const q = ui.filtroClientesTxt.toUpperCase();
-      return c.codigo.includes(q) || c.nombre.includes(q);
-    });
     h += `<div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h4 style="margin:0;">CLIENTES EN SUPABASE (${appConfig.clientes_base.length})</h4>
@@ -1659,18 +1789,13 @@ function renderAjustesView() {
           ${editObj ? `<button class="full" style="margin-top:6px;" onclick="ui.clienteEditCodigo=null;render()">CANCELAR</button>` : ""}
         </div>
         <div>
-          <input placeholder="Filtrar código o nombre..." value="${escapeHtml(ui.filtroClientesTxt)}" oninput="ui.filtroClientesTxt=this.value;render()" style="margin-bottom:8px;" />
-          <div style="max-height:360px;overflow-y:auto;">
-            ${filtered.map(c => `<div style="background:#121827;padding:8px 10px;border-radius:10px;margin-bottom:6px;">
-              <div><strong style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${escapeHtml(c.codigo)}</strong> <strong>${escapeHtml(c.nombre)}</strong></div>
-              <div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">${escapeHtml(c.dia_habitual || "SIN DÍA")} · ${escapeHtml(c.modalidad_habitual)}</div>
-              <div class="grid-3">
-                <button onclick="ui.clienteEditCodigo='${escapeHtml(c.codigo)}';render()">EDITAR</button>
-                <button onclick='openLabelModal(${JSON.stringify(c.nombre)}, ${JSON.stringify(c.codigo)})'>ETIQUETA</button>
-                <button class="red" onclick="eliminarClienteForm('${escapeHtml(c.codigo)}')">ELIMINAR</button>
-              </div>
-            </div>`).join("") || `<div style="color:#94a3b8;font-size:12px;">Sin clientes para mostrar.</div>`}
-          </div>
+          ${renderSearchInputHtml(
+            "Buscar cliente por código o nombre...",
+            ui.filtroClientesTxt,
+            "ui.filtroClientesTxt=this.value;renderClientesListOnly();",
+            "search-clientes-input"
+          )}
+          <div id="clientes-list-container" style="max-height:360px;overflow-y:auto;">${buildClientesListHtml()}</div>
         </div>
       </div>
     </div>`;
@@ -1741,7 +1866,6 @@ function renderAjustesView() {
   return h;
 }
 
-// Form handlers
 function crearPedidoManual() {
   const cod = document.getElementById("np-cod").value.trim().toUpperCase();
   const nom = document.getElementById("np-nom").value.trim().toUpperCase();
@@ -1844,9 +1968,6 @@ function guardarColaboradores() {
   render();
 }
 
-// ============================================================
-// 7. INICIALIZACIÓN Y CICLOS EN TIEMPO REAL
-// ============================================================
 setInterval(() => {
   const clk = document.getElementById("live-clock");
   if (clk) clk.textContent = getHoraMexicoStr();
@@ -1856,12 +1977,16 @@ async function init() {
   render();
   await Promise.all([cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
   render();
+
+  // Polling inteligente: NO borra lo que escribes ni refresca fuera del Tablero
   setInterval(async () => {
     const anyModal = document.querySelector(".modal-backdrop.open");
-    if (anyModal) return;
+    const activeTag = document.activeElement ? document.activeElement.tagName : "";
+    const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
+    if (anyModal || isTyping || ui.vista !== "TABLERO") return;
     await fetchLoyverseReceipts();
     render();
-  }, 5000);
+  }, 15000);
 }
 
 init();
