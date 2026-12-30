@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tablero Mostacho</title>
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b0f19" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mostacho" />
+  <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/Montoya100/Pedidos-Frimex/main/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -97,11 +99,28 @@
     }
     .ig-search-input::placeholder { color: #64748b; }
     .ig-search-input:focus { border-color: var(--blue); background: #1f293f; }
-    .pedidos-toolbar-3 {
-      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px;
+    .pedidos-toolbar-icons {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 12px;
     }
-    .pedidos-toolbar-3 select, .pedidos-toolbar-3 button {
-      height: 38px; border-radius: 10px; font-size: 11px; padding: 0 8px;
+    .pedidos-toolbar-icons .btn-scan {
+      flex: 1; height: 38px; border-radius: 10px; font-size: 11.5px;
+    }
+    .icon-filter-wrap {
+      position: relative; width: 42px; height: 38px; flex-shrink: 0;
+      background: var(--bg-card); border: 1px solid #28354d; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #f8fafc; cursor: pointer;
+    }
+    .icon-filter-wrap.active {
+      background: var(--blue); border-color: #38bdf8; color: #fff;
+    }
+    .icon-filter-wrap svg {
+      width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2;
+      stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+    }
+    .icon-filter-wrap select {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; cursor: pointer; border: none; padding: 0;
     }
     button, .btn {
       background: var(--bg-card); color: #ffffff; border: none; border-radius: 10px;
@@ -129,6 +148,7 @@
     .banner-notas {
       background: var(--bg-card); border-radius: 12px; padding: 8px 12px;
       display: flex; align-items: center; gap: 10px; min-height: 42px; margin-bottom: 8px;
+      transition: opacity 0.25s ease;
     }
     .banner-tag { background: var(--blue); color: #fff; font-weight: 900; font-size: 10px; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; white-space: nowrap; }
     .banner-text { color: #fff; font-size: 15px; font-weight: 900; text-transform: uppercase; word-break: break-word; }
@@ -172,6 +192,13 @@
       letter-spacing: 0.3px; text-transform: uppercase;
     }
     .card-controls { display: grid; grid-template-columns: 48% 50%; gap: 2%; }
+    .btn-asignar-colab {
+      background: #1e293b; color: #f8fafc; border-radius: 10px; height: 36px;
+      font-size: 10.5px; font-weight: 900; padding: 0 8px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      border: 1px solid #334155;
+    }
+    .btn-asignar-colab.asignado { background: #c2410c; border-color: #fb923c; color: #fff; }
     .capsula-subtabs {
       background: var(--bg-card); border-radius: 16px; padding: 5px; margin-bottom: 10px;
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
@@ -233,6 +260,15 @@
     .panel { background: #0f172a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .colab-grid-modal {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .colab-opt-btn {
+      height: 48px; border-radius: 12px; font-size: 13px; font-weight: 900;
+      background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    }
+    .colab-opt-btn.selected { background: var(--orange); border-color: #fb923c; color: #fff; }
+    .colab-opt-btn.clear { background: #0f172a; color: #94a3b8; grid-column: span 2; }
     .floating-navbar {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       width: calc(100% - 28px); max-width: 420px; height: 62px;
@@ -295,7 +331,7 @@
       <span>Tablero</span>
     </button>
     <button class="nav-item" data-vista="TICKETS" onclick="setVista('TICKETS')">
-      <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
       <span>Pedidos</span>
     </button>
     <button class="nav-item" data-vista="AJUSTES" onclick="setVista('AJUSTES')">
@@ -303,6 +339,18 @@
       <span>Ajustes</span>
     </button>
   </nav>
+
+  <!-- Modal Asignar Personal (compatible con TV Bro / Android TV y táctil) -->
+  <div id="modal-asignar-colab" class="modal-backdrop" onclick="if(event.target===this)closeAsignarModal()">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-hdr">
+        <h3 style="margin:0;font-size:15px;font-weight:900;">ASIGNAR PERSONAL</h3>
+        <button class="red" onclick="closeAsignarModal()" style="height:30px;padding:0 12px;">X</button>
+      </div>
+      <div id="asignar-colab-prod" style="font-size:13px;font-weight:800;color:#38bdf8;margin-bottom:8px;"></div>
+      <div id="asignar-colab-grid" class="colab-grid-modal"></div>
+    </div>
+  </div>
 
   <div id="modal-scanner" class="modal-backdrop">
     <div class="modal-box">
@@ -368,7 +416,9 @@ const ICONS = {
   truckLg: `<svg class="ticket-mod-ico" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
   storeLg: `<svg class="ticket-mod-ico" viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/></svg>`,
   route: `<svg class="inline-ico" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>`,
-  wallet: `<svg class="inline-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`
+  wallet: `<svg class="inline-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
+  calendar: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  modality: `<svg viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`
 };
 
 function hideNetlifyBadge() {
@@ -476,13 +526,14 @@ let ui = {
 
 let pushEstadoTimer = null;
 let cloudBusy = false;
+let prodAsignandoActual = "";
 
 function persist(syncCloud = true) {
   saveJson(LS_CONFIG_KEY, appConfig);
   saveJson(LS_STATE_KEY, state);
   if (syncCloud) {
     clearTimeout(pushEstadoTimer);
-    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 120);
+    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 100);
   }
 }
 
@@ -583,7 +634,7 @@ async function cargarEstadoSupabase() {
   if (cloudBusy) return false;
   cloudBusy = true;
   try {
-    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at`;
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at&_t=${Date.now()}`;
     const resp = await fetch(url, { headers: getSupabaseHeaders(), cache: "no-store" });
     if (!resp.ok) { ui.cloudSyncOk = false; return false; }
     const rows = await resp.json();
@@ -644,6 +695,8 @@ async function pushEstadoSupabase() {
       const rows = await resp.json();
       ui.cloudSyncOk = true;
       ui.lastCloudUpdatedAt = (rows && rows[0] && rows[0].updated_at) ? rows[0].updated_at : nowIso;
+    } else {
+      ui.cloudSyncOk = false;
     }
   } catch (e) {
     ui.cloudSyncOk = false;
@@ -935,6 +988,32 @@ function toggleProductoCompletado(prod, cantMostrar) {
   render();
 }
 
+function openAsignarModal(prod) {
+  prodAsignandoActual = prod;
+  const colabActual = state.asignaciones_productos[prod] || "";
+  document.getElementById("asignar-colab-prod").textContent = prod;
+  const grid = document.getElementById("asignar-colab-grid");
+  let btns = appConfig.colaboradores.map(c => {
+    const sel = c === colabActual ? "selected" : "";
+    return `<button class="colab-opt-btn ${sel}" onclick='seleccionarColabModal(${JSON.stringify(c)})'>${escapeHtml(c)}</button>`;
+  }).join("");
+  btns += `<button class="colab-opt-btn clear" onclick='seleccionarColabModal("NINGUNO")'>SIN ASIGNAR (ROJO)</button>`;
+  grid.innerHTML = btns;
+  document.getElementById("modal-asignar-colab").classList.add("open");
+}
+
+function closeAsignarModal() {
+  document.getElementById("modal-asignar-colab").classList.remove("open");
+  prodAsignandoActual = "";
+}
+
+function seleccionarColabModal(colab) {
+  if (!prodAsignandoActual) return;
+  const prod = prodAsignandoActual;
+  closeAsignarModal();
+  asignarColaborador(prod, colab);
+}
+
 function asignarColaborador(prod, colab) {
   const limpio = String(colab || "").trim().toUpperCase();
   if (!limpio || limpio === "NINGUNO") delete state.asignaciones_productos[prod];
@@ -951,7 +1030,7 @@ function toggleTicketItem(uid) {
     state.tickets_completados_items.push(uid);
   }
   state.descartar_celebracion_tickets = false;
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function toggleUrgente(prod) {
@@ -962,7 +1041,7 @@ function toggleUrgente(prod) {
     state.urgentes_activos.push(prod);
     showToast(`${prod} marcado como URGENTE`, "err");
   }
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function toggleFijarTicket(tid) {
@@ -973,7 +1052,7 @@ function toggleFijarTicket(tid) {
     state.tickets_fijados.push(tid);
     showToast("Pedido fijado arriba", "ok");
   }
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function ciclarPaquetesTicket(tid) {
@@ -982,7 +1061,7 @@ function ciclarPaquetesTicket(tid) {
   state.paquetes_tickets[tid] = sig;
   if (Number(state.paquetes_cargados_tickets[tid] || 0) > sig) state.paquetes_cargados_tickets[tid] = sig;
   if (Number(state.paquetes_entregados_tickets[tid] || 0) > sig) state.paquetes_entregados_tickets[tid] = sig;
-  persist(); showToast(`Pedido marcado en ${sig} paq(s).`); render();
+  persist(true); pushEstadoSupabase(); showToast(`Pedido marcado en ${sig} paq(s).`); render();
 }
 
 function toggleEntregaRuta(tid) {
@@ -996,7 +1075,7 @@ function toggleEntregaRuta(tid) {
     state.paquetes_entregados_tickets[tid] = total;
     showToast("Parada marcada como entregada", "ok");
   }
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function togglePagoRuta(tid) {
@@ -1014,7 +1093,7 @@ function togglePagoRuta(tid) {
     state.codigos_clientes_tickets[tid] || "", state.dias_entrega_tickets[tid] || "",
     state.montos_manuales_tickets[tid] || 0, state.abonos_ruta_tickets[tid] || 0, pagado
   );
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function registrarAbono(tid, montoTotal) {
@@ -1038,7 +1117,7 @@ function registrarAbono(tid, montoTotal) {
     state.codigos_clientes_tickets[tid] || "", state.dias_entrega_tickets[tid] || "",
     montoTotal, nuevo, pagado
   );
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function moverParadaRuta(tid, dir, visibleIds) {
@@ -1050,7 +1129,7 @@ function moverParadaRuta(tid, dir, visibleIds) {
   const ia = state.orden_ruta_tickets.indexOf(tid);
   const ib = state.orden_ruta_tickets.indexOf(vecino);
   [state.orden_ruta_tickets[ia], state.orden_ruta_tickets[ib]] = [state.orden_ruta_tickets[ib], state.orden_ruta_tickets[ia]];
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function borrarTodo() {
@@ -1075,7 +1154,7 @@ function borrarTodo() {
   state.hora_corte_utc_iso = new Date().toISOString();
   state.candado_corte_activo = true;
   ui.idsRecibosConocidos = new Set();
-  persist();
+  persist(true); pushEstadoSupabase();
   showToast("Tablero limpio (Pagos blindados)", "ok");
   render();
 }
@@ -1085,7 +1164,7 @@ function restaurarEstado() {
   const backup = state.respaldo;
   state = Object.assign({}, backup, { respaldo: null });
   ui.idsRecibosConocidos = null;
-  persist();
+  persist(true); pushEstadoSupabase();
   showToast("Tablero restaurado correctamente", "ok");
   render();
 }
@@ -1183,7 +1262,7 @@ function handleScanResult(codeRaw) {
   };
   ui.lastScanMsg = { type: "ok", text: `Pedido ubicado en #1: ${ui.pedidoEnfocado.cliente} [${cod}]` };
   ui.vista = "TICKETS"; ui.subtab = "RUTA";
-  persist();
+  persist(true); pushEstadoSupabase();
   showToast(ui.lastScanMsg.text, "ok");
   render();
 }
@@ -1295,7 +1374,7 @@ function saveConfigTicket(tid) {
   state.tipos_entrega_tickets[tid] = mod;
   if (nota) state.notas_personalizadas_tickets[tid] = nota; else delete state.notas_personalizadas_tickets[tid];
 
-  persist();
+  persist(true); pushEstadoSupabase();
   closeConfigTicketModal();
   showToast("Datos guardados", "ok");
   render();
@@ -1518,7 +1597,7 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
     return `<div class="panel" style="text-align:center;padding:28px;">
       <h2 style="color:#facc15;margin:0 0 8px 0;">PRODUCCIÓN COMPLETADA</h2>
       <p style="color:#e2e8f0;margin:0 0 14px 0;">Todo el trabajo de hoy ha sido terminado.</p>
-      <button class="primary" onclick="state.descartar_celebracion=true;persist();render()">VER TABLERO</button>
+      <button class="primary" onclick="state.descartar_celebracion=true;persist(true);pushEstadoSupabase();render()">VER TABLERO</button>
     </div>`;
   }
 
@@ -1561,7 +1640,6 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
           </div>`
         : "";
 
-      const opts = ["NINGUNO", ...appConfig.colaboradores].map(c => `<option value="${escapeHtml(c)}" ${c === colab ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
       g += `<div>
         <div class="card-master ${cls}">
           <div class="card-top">
@@ -1572,7 +1650,7 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
         </div>
         <div class="card-controls">
           <button style="background:#1e293b;" onclick='toggleProductoCompletado(${JSON.stringify(prod)}, ${JSON.stringify(mostrar)})'>${comp ? "LISTO" : "TERMINAR"}</button>
-          <select style="height:36px;" onchange='asignarColaborador(${JSON.stringify(prod)}, this.value)'>${opts}</select>
+          <button class="btn-asignar-colab ${colab ? "asignado" : ""}" onclick='openAsignarModal(${JSON.stringify(prod)})'>${colab ? escapeHtml(colab) : "ASIGNAR"}</button>
         </div>
       </div>`;
     });
@@ -1642,14 +1720,22 @@ function renderTicketsView(recibos, ahoraSec) {
   </div>`;
 
   if (ui.subtab === "GESTION") {
-    h += `<div class="pedidos-toolbar-3">
-      <button class="primary" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
-      <select onchange="ui.filtroDiaTickets=this.value;render()">
-        ${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos, "SIN ASIGNAR"].map(d => `<option ${d === ui.filtroDiaTickets ? "selected" : ""}>${d}</option>`).join("")}
-      </select>
-      <select onchange="ui.filtroModTickets=this.value;render()">
-        ${["TODAS LAS MODALIDADES", "PEDIDO EN RUTA", "PASAR A RECOGER"].map(m => `<option ${m === ui.filtroModTickets ? "selected" : ""}>${m}</option>`).join("")}
-      </select>
+    const diaActivo = ui.filtroDiaTickets !== "TODOS LOS DÍAS";
+    const modActivo = ui.filtroModTickets !== "TODAS LAS MODALIDADES";
+    h += `<div class="pedidos-toolbar-icons">
+      <button class="primary btn-scan" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
+      <div class="icon-filter-wrap ${diaActivo ? "active" : ""}" title="Filtrar por día: ${escapeHtml(ui.filtroDiaTickets)}">
+        ${ICONS.calendar}
+        <select onchange="ui.filtroDiaTickets=this.value;render()" aria-label="Filtrar por día">
+          ${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos, "SIN ASIGNAR"].map(d => `<option ${d === ui.filtroDiaTickets ? "selected" : ""}>${d}</option>`).join("")}
+        </select>
+      </div>
+      <div class="icon-filter-wrap ${modActivo ? "active" : ""}" title="Filtrar por modalidad: ${escapeHtml(ui.filtroModTickets)}">
+        ${ICONS.modality}
+        <select onchange="ui.filtroModTickets=this.value;render()" aria-label="Filtrar por modalidad">
+          ${["TODAS LAS MODALIDADES", "PEDIDO EN RUTA", "PASAR A RECOGER"].map(m => `<option ${m === ui.filtroModTickets ? "selected" : ""}>${m}</option>`).join("")}
+        </select>
+      </div>
     </div>
     <div id="tickets-list-container">${buildTicketsCardsHtml(recibos)}</div>`;
   } else if (ui.subtab === "RUTA") {
@@ -1962,11 +2048,11 @@ function renderAjustesView() {
         <h4 style="margin-top:0;">NOTAS ACTIVAS</h4>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
           <input id="nt-nueva" placeholder="Escribir nota..." />
-          <button class="primary" onclick="const v=document.getElementById('nt-nueva').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist();render();}">PUBLICAR</button>
+          <button class="primary" onclick="const v=document.getElementById('nt-nueva').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist(true);pushEstadoSupabase();render();}">PUBLICAR</button>
         </div>
         ${state.notas_tablero.map((n, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#121827;padding:6px 10px;border-radius:8px;margin-bottom:4px;">
           <span style="font-size:12px;font-weight:800;">${escapeHtml(n)}</span>
-          <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist();render()">ELIMINAR</button>
+          <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist(true);pushEstadoSupabase();render()">ELIMINAR</button>
         </div>`).join("")}
       </div>
       <div class="panel">
@@ -1977,9 +2063,9 @@ function renderAjustesView() {
           </label>`).join("")}
         </div>
         <h4>COLUMNAS EN TABLERO (${appConfig.num_columnas})</h4>
-        <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist();render()" style="margin-bottom:14px;" />
+        <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist(true);pushEstadoSupabase();render()" style="margin-bottom:14px;" />
         <h4>SONIDO NUEVO PEDIDO</h4>
-        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist();"/> Sonar alerta en nueva orden</label>
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist(true);pushEstadoSupabase();"/> Sonar alerta en nueva orden</label>
       </div>
     </div>`;
   } else if (ui.ajustesTab === "SISTEMA") {
@@ -1988,12 +2074,12 @@ function renderAjustesView() {
         <h4 style="margin-top:0;">PIN PAGOS</h4>
         <div style="display:flex;gap:6px;margin-bottom:12px;">
           <input id="pin-pag-new" type="password" placeholder="Nuevo PIN (min 4)" />
-          <button class="primary" onclick="const v=document.getElementById('pin-pag-new').value.trim();if(v.length>=4){appConfig.pin_admin_pagos=v;ui.pagosUnlocked=false;persist();showToast('PIN Pagos actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
+          <button class="primary" onclick="const v=document.getElementById('pin-pag-new').value.trim();if(v.length>=4){appConfig.pin_admin_pagos=v;ui.pagosUnlocked=false;persist(true);pushEstadoSupabase();showToast('PIN Pagos actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
         </div>
         <h4>PIN ACCESO QR</h4>
         <div style="display:flex;gap:6px;margin-bottom:16px;">
           <input id="pin-qr-new" type="password" placeholder="Nuevo PIN QR (min 4)" />
-          <button class="primary" onclick="const v=document.getElementById('pin-qr-new').value.trim();if(v.length>=4){appConfig.pin_acceso_qr=v;persist();showToast('PIN QR actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
+          <button class="primary" onclick="const v=document.getElementById('pin-qr-new').value.trim();if(v.length>=4){appConfig.pin_acceso_qr=v;persist(true);pushEstadoSupabase();showToast('PIN QR actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
         </div>
         <h4>ACCIONES</h4>
         <button class="primary full" style="margin-bottom:8px;" onclick="borrarTodo()">BORRAR TODO</button>
@@ -2049,7 +2135,7 @@ function crearPedidoManual() {
   if (nota) state.notas_personalizadas_tickets[id] = nota;
   state.descartar_celebracion = false;
   state.descartar_celebracion_tickets = false;
-  persist();
+  persist(true); pushEstadoSupabase();
   showToast(`Pedido ${folio} creado`, "ok");
   setVista("TICKETS");
 }
@@ -2092,7 +2178,7 @@ function agregarProductoManual() {
   if (urg && !state.urgentes_activos.includes(nom)) state.urgentes_activos.push(nom);
   state.completados = state.completados.filter(x => x !== nom);
   state.descartar_celebracion = false;
-  persist();
+  persist(true); pushEstadoSupabase();
   showToast(`${nom} agregado`, "ok");
   render();
 }
@@ -2105,13 +2191,13 @@ function toggleDiaActivo(dia, checked) {
     act = act.filter(d => d !== dia);
   }
   appConfig.dias_entrega_activos = TODOS_LOS_DIAS.filter(d => act.includes(d));
-  persist(); render();
+  persist(true); pushEstadoSupabase(); render();
 }
 
 function guardarColaboradores() {
   const vals = Array.from(document.querySelectorAll(".colab-inp")).map(i => i.value.trim().toUpperCase()).filter(Boolean);
   appConfig.colaboradores = vals;
-  persist();
+  persist(true); pushEstadoSupabase();
   showToast("Equipo guardado", "ok");
   render();
 }
@@ -2125,14 +2211,21 @@ setInterval(() => {
   const notas = (state.notas_tablero || []).filter(n => n && n.trim());
   const tagEl = document.getElementById("banner-nota-tag");
   const txtEl = document.getElementById("banner-nota-txt");
-  if (!tagEl || !txtEl || notas.length <= 1) return;
+  if (!tagEl || !txtEl || notas.length === 0) return;
+  if (notas.length === 1) {
+    tagEl.textContent = "NOTA 1 DE 1";
+    txtEl.textContent = notas[0].toUpperCase();
+    return;
+  }
   ui.notaCarruselIdx = ((ui.notaCarruselIdx || 0) + 1) % notas.length;
   tagEl.textContent = `NOTA ${ui.notaCarruselIdx + 1} DE ${notas.length}`;
   txtEl.textContent = notas[ui.notaCarruselIdx].toUpperCase();
 }, 5000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
 }
 
 async function init() {
@@ -2148,7 +2241,7 @@ async function init() {
     if (anyModal || isTyping) return;
     const huboCambiosNube = await cargarEstadoSupabase();
     if (huboCambiosNube) render();
-  }, 2000);
+  }, 1500);
 
   setInterval(async () => {
     const anyModal = document.querySelector(".modal-backdrop.open");
