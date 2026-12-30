@@ -793,7 +793,7 @@ async function cargarEstadoSupabase() {
   if (cloudBusy) return false;
   cloudBusy = true;
   try {
-    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at&_t=${Date.now()}`;
+    const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at`;
     const resp = await fetch(url, {
       method: "GET",
       headers: {
