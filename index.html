@@ -795,15 +795,25 @@ async function cargarEstadoSupabase() {
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at&_t=${Date.now()}`;
     const resp = await fetch(url, {
-      headers: getSupabaseHeaders({
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Pragma": "no-cache"
-      }),
+      method: "GET",
+      headers: {
+        "apikey": CONFIG_DEFAULTS.SUPABASE_KEY,
+        "Authorization": "Bearer " + CONFIG_DEFAULTS.SUPABASE_KEY
+      },
       cache: "no-store"
     });
-    if (!resp.ok) { ui.cloudSyncOk = false; return false; }
+    if (!resp.ok) {
+      console.error("Error HTTP Supabase GET:", resp.status, await resp.text());
+      ui.cloudSyncOk = false;
+      return false;
+    }
     const rows = await resp.json();
-    if (!Array.isArray(rows) || rows.length === 0) { ui.cloudSyncOk = false; return false; }
+    if (!Array.isArray(rows) || rows.length === 0) {
+      console.warn("Tabla tablero_estado vacía o no existe la fila:", CONFIG_DEFAULTS.SUPABASE_ESTADO_ID);
+      ui.cloudSyncOk = false;
+      ui.estadoCargadoDeNube = true;
+      return false;
+    }
     const row = rows[0];
     ui.cloudSyncOk = true;
     ui.estadoCargadoDeNube = true;
@@ -828,6 +838,7 @@ async function cargarEstadoSupabase() {
     }
     return false;
   } catch (e) {
+    console.error("Fallo de red/CORS con Supabase:", e);
     ui.cloudSyncOk = false;
     return false;
   } finally {
@@ -865,9 +876,11 @@ async function pushEstadoSupabase() {
       ui.cloudSyncOk = true;
       ui.lastCloudUpdatedAt = (rows && rows[0] && rows[0].updated_at) ? rows[0].updated_at : nowIso;
     } else {
+      console.error("Error HTTP Supabase POST:", resp.status, await resp.text());
       ui.cloudSyncOk = false;
     }
   } catch (e) {
+    console.error("Fallo de red/CORS en POST Supabase:", e);
     ui.cloudSyncOk = false;
   }
 }
@@ -875,7 +888,13 @@ async function pushEstadoSupabase() {
 async function cargarClientesSupabase() {
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?select=*`;
-    const resp = await fetch(url, { headers: getSupabaseHeaders() });
+    const resp = await fetch(url, {
+      method: "GET",
+      headers: {
+        "apikey": CONFIG_DEFAULTS.SUPABASE_KEY,
+        "Authorization": "Bearer " + CONFIG_DEFAULTS.SUPABASE_KEY
+      }
+    });
     if (!resp.ok) return null;
     const rows = await resp.json();
     if (!Array.isArray(rows)) return null;
@@ -930,7 +949,13 @@ async function eliminarClienteSupabase(codigo) {
 async function cargarPagosSupabase() {
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_PAGOS_TABLE}?select=*`;
-    const resp = await fetch(url, { headers: getSupabaseHeaders() });
+    const resp = await fetch(url, {
+      method: "GET",
+      headers: {
+        "apikey": CONFIG_DEFAULTS.SUPABASE_KEY,
+        "Authorization": "Bearer " + CONFIG_DEFAULTS.SUPABASE_KEY
+      }
+    });
     if (!resp.ok) return null;
     const rows = await resp.json();
     if (!Array.isArray(rows)) return null;
@@ -1057,6 +1082,7 @@ async function syncManual() {
   await Promise.all([cargarEstadoSupabase(), cargarClientesSupabase(), cargarPagosSupabase(), fetchLoyverseReceipts()]);
   render();
   if (ui.cloudSyncOk) showToast("Pantallas sincronizadas con Supabase", "ok");
+  else showToast("Error conectando con Supabase (revisa consola F12)", "err");
 }
 
 function extraerPedidoConfigurado(rec, idx) {
