@@ -635,6 +635,7 @@ let ui = {
   loyverseError: null,
   lastSyncTime: "SIN RECIBOS",
   cloudSyncOk: false,
+  estadoCargadoDeNube: false,
   lastCloudUpdatedAt: "",
   numCamposColab: Math.max(6, appConfig.colaboradores.length),
   notaCarruselIdx: 0
@@ -669,7 +670,7 @@ function persist(syncCloud = true) {
   saveJson(LS_STATE_KEY, state);
   if (syncCloud) {
     clearTimeout(pushEstadoTimer);
-    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 100);
+    pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 150);
   }
 }
 
@@ -793,12 +794,20 @@ async function cargarEstadoSupabase() {
   cloudBusy = true;
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?id=eq.${encodeURIComponent(CONFIG_DEFAULTS.SUPABASE_ESTADO_ID)}&select=data,updated_at&_t=${Date.now()}`;
-    const resp = await fetch(url, { headers: getSupabaseHeaders(), cache: "no-store" });
+    const resp = await fetch(url, {
+      headers: getSupabaseHeaders({
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache"
+      }),
+      cache: "no-store"
+    });
     if (!resp.ok) { ui.cloudSyncOk = false; return false; }
     const rows = await resp.json();
     if (!Array.isArray(rows) || rows.length === 0) { ui.cloudSyncOk = false; return false; }
     const row = rows[0];
     ui.cloudSyncOk = true;
+    ui.estadoCargadoDeNube = true;
+
     if (row.updated_at && row.updated_at === ui.lastCloudUpdatedAt) return false;
     if (row.data && typeof row.data === "object" && Object.keys(row.data).length > 0) {
       if (row.data.state && typeof row.data.state === "object") {
@@ -827,6 +836,7 @@ async function cargarEstadoSupabase() {
 }
 
 async function pushEstadoSupabase() {
+  if (!ui.estadoCargadoDeNube) return;
   try {
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_ESTADO_TABLE}?on_conflict=id`;
     const nowIso = new Date().toISOString();
@@ -1129,7 +1139,6 @@ function limpiarPagados(listaIds) {
   state.pagos_ocultos_ids = Array.from(setOcultos);
   state.tickets_archivados_pagos = (state.tickets_archivados_pagos || []).filter(t => !setOcultos.has(String(t.id || "")));
   persist(true);
-  pushEstadoSupabase();
   showToast(`Se limpiaron ${listaIds.length} pedido(s) pagados`, "ok");
   render();
 }
@@ -1207,7 +1216,6 @@ function enviarNotaRapida() {
   if (!v) { showToast("Escribe una nota primero", "err"); return; }
   state.notas_tablero.push(v.toUpperCase());
   persist(true);
-  pushEstadoSupabase();
   closeNotaModal();
   showToast("Nota enviada al tablero", "ok");
   render();
@@ -1223,7 +1231,6 @@ function toggleProductoCompletado(prod, cantMostrar) {
   }
   state.descartar_celebracion = false;
   persist(true);
-  pushEstadoSupabase();
   render();
 }
 
@@ -1258,7 +1265,6 @@ function asignarColaborador(prod, colab) {
   if (!limpio || limpio === "NINGUNO") delete state.asignaciones_productos[prod];
   else state.asignaciones_productos[prod] = limpio;
   persist(true);
-  pushEstadoSupabase();
   render();
 }
 
@@ -1269,7 +1275,8 @@ function toggleTicketItem(uid) {
     state.tickets_completados_items.push(uid);
   }
   state.descartar_celebracion_tickets = false;
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function toggleUrgente(prod) {
@@ -1280,7 +1287,8 @@ function toggleUrgente(prod) {
     state.urgentes_activos.push(prod);
     showToast(`${prod} marcado como URGENTE`, "err");
   }
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function toggleFijarTicket(tid) {
@@ -1291,7 +1299,8 @@ function toggleFijarTicket(tid) {
     state.tickets_fijados.push(tid);
     showToast("Pedido fijado arriba", "ok");
   }
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function ciclarPaquetesTicket(tid) {
@@ -1300,7 +1309,9 @@ function ciclarPaquetesTicket(tid) {
   state.paquetes_tickets[tid] = sig;
   if (Number(state.paquetes_cargados_tickets[tid] || 0) > sig) state.paquetes_cargados_tickets[tid] = sig;
   if (Number(state.paquetes_entregados_tickets[tid] || 0) > sig) state.paquetes_entregados_tickets[tid] = sig;
-  persist(true); pushEstadoSupabase(); showToast(`Pedido marcado en ${sig} paq(s).`); render();
+  persist(true);
+  showToast(`Pedido marcado en ${sig} paq(s).`);
+  render();
 }
 
 function toggleEntregaRuta(tid) {
@@ -1314,7 +1325,8 @@ function toggleEntregaRuta(tid) {
     state.paquetes_entregados_tickets[tid] = total;
     showToast("Parada marcada como entregada", "ok");
   }
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function togglePagoRuta(tid) {
@@ -1333,7 +1345,8 @@ function togglePagoRuta(tid) {
     state.codigos_clientes_tickets[tid] || "", state.dias_entrega_tickets[tid] || "",
     state.montos_manuales_tickets[tid] || 0, state.abonos_ruta_tickets[tid] || 0, pagado
   );
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function registrarAbono(tid, montoTotal) {
@@ -1357,7 +1370,8 @@ function registrarAbono(tid, montoTotal) {
     state.codigos_clientes_tickets[tid] || "", state.dias_entrega_tickets[tid] || "",
     montoTotal, nuevo, pagado
   );
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function moverParadaRuta(tid, dir, visibleIds) {
@@ -1369,7 +1383,8 @@ function moverParadaRuta(tid, dir, visibleIds) {
   const ia = state.orden_ruta_tickets.indexOf(tid);
   const ib = state.orden_ruta_tickets.indexOf(vecino);
   [state.orden_ruta_tickets[ia], state.orden_ruta_tickets[ib]] = [state.orden_ruta_tickets[ib], state.orden_ruta_tickets[ia]];
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function borrarTodo() {
@@ -1394,7 +1409,7 @@ function borrarTodo() {
   state.hora_corte_utc_iso = new Date().toISOString();
   state.candado_corte_activo = true;
   ui.idsRecibosConocidos = new Set();
-  persist(true); pushEstadoSupabase();
+  persist(true);
   showToast("Tablero limpio (Pagos blindados)", "ok");
   render();
 }
@@ -1404,7 +1419,7 @@ function restaurarEstado() {
   const backup = state.respaldo;
   state = Object.assign({}, backup, { respaldo: null });
   ui.idsRecibosConocidos = null;
-  persist(true); pushEstadoSupabase();
+  persist(true);
   showToast("Tablero restaurado correctamente", "ok");
   render();
 }
@@ -1502,7 +1517,7 @@ function handleScanResult(codeRaw) {
   };
   ui.lastScanMsg = { type: "ok", text: `Pedido ubicado en #1: ${ui.pedidoEnfocado.cliente} [${cod}]` };
   ui.vista = "TICKETS"; ui.subtab = "RUTA"; saveNavState();
-  persist(true); pushEstadoSupabase();
+  persist(true);
   showToast(ui.lastScanMsg.text, "ok");
   render();
 }
@@ -1614,7 +1629,7 @@ function saveConfigTicket(tid) {
   state.tipos_entrega_tickets[tid] = mod;
   if (nota) state.notas_personalizadas_tickets[tid] = nota; else delete state.notas_personalizadas_tickets[tid];
 
-  persist(true); pushEstadoSupabase();
+  persist(true);
   closeConfigTicketModal();
   showToast("Datos guardados", "ok");
   render();
@@ -1841,7 +1856,7 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
     return `<div class="panel" style="text-align:center;padding:28px;">
       <h2 style="color:#facc15;margin:0 0 8px 0;">PRODUCCIÓN COMPLETADA</h2>
       <p style="color:#e2e8f0;margin:0 0 14px 0;">Todo el trabajo de hoy ha sido terminado.</p>
-      <button class="primary" onclick="state.descartar_celebracion=true;persist(true);pushEstadoSupabase();render()">VER TABLERO</button>
+      <button class="primary" onclick="state.descartar_celebracion=true;persist(true);render()">VER TABLERO</button>
     </div>`;
   }
 
@@ -2351,11 +2366,11 @@ function renderAjustesView() {
         <h4 style="margin-top:0;">NOTAS ACTIVAS</h4>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
           <input id="nt-nueva" placeholder="Escribir nota..." />
-          <button class="primary" onclick="const v=document.getElementById('nt-nueva').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist(true);pushEstadoSupabase();render();}">PUBLICAR</button>
+          <button class="primary" onclick="const v=document.getElementById('nt-nueva').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist(true);render();}">PUBLICAR</button>
         </div>
         ${state.notas_tablero.map((n, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#121827;padding:6px 10px;border-radius:8px;margin-bottom:4px;">
           <span style="font-size:12px;font-weight:800;">${escapeHtml(n)}</span>
-          <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist(true);pushEstadoSupabase();render()">ELIMINAR</button>
+          <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist(true);render()">ELIMINAR</button>
         </div>`).join("")}
       </div>
       <div class="panel">
@@ -2366,9 +2381,9 @@ function renderAjustesView() {
           </label>`).join("")}
         </div>
         <h4>COLUMNAS EN TABLERO (${appConfig.num_columnas})</h4>
-        <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist(true);pushEstadoSupabase();render()" style="margin-bottom:14px;" />
+        <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist(true);render()" style="margin-bottom:14px;" />
         <h4>SONIDO NUEVO PEDIDO</h4>
-        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist(true);pushEstadoSupabase();"/> Sonar alerta en nueva orden</label>
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist(true);"/> Sonar alerta en nueva orden</label>
       </div>
     </div>`;
   } else if (ui.ajustesTab === "SISTEMA") {
@@ -2377,12 +2392,12 @@ function renderAjustesView() {
         <h4 style="margin-top:0;">PIN PAGOS</h4>
         <div style="display:flex;gap:6px;margin-bottom:12px;">
           <input id="pin-pag-new" type="password" placeholder="Nuevo PIN (min 4)" />
-          <button class="primary" onclick="const v=document.getElementById('pin-pag-new').value.trim();if(v.length>=4){appConfig.pin_admin_pagos=v;ui.pagosUnlocked=false;persist(true);pushEstadoSupabase();showToast('PIN Pagos actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
+          <button class="primary" onclick="const v=document.getElementById('pin-pag-new').value.trim();if(v.length>=4){appConfig.pin_admin_pagos=v;ui.pagosUnlocked=false;persist(true);showToast('PIN Pagos actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
         </div>
         <h4>PIN ACCESO QR</h4>
         <div style="display:flex;gap:6px;margin-bottom:16px;">
           <input id="pin-qr-new" type="password" placeholder="Nuevo PIN QR (min 4)" />
-          <button class="primary" onclick="const v=document.getElementById('pin-qr-new').value.trim();if(v.length>=4){appConfig.pin_acceso_qr=v;persist(true);pushEstadoSupabase();showToast('PIN QR actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
+          <button class="primary" onclick="const v=document.getElementById('pin-qr-new').value.trim();if(v.length>=4){appConfig.pin_acceso_qr=v;persist(true);showToast('PIN QR actualizado','ok');}else showToast('Mínimo 4 caracteres','err');">ACTUALIZAR</button>
         </div>
         <h4>ACCIONES</h4>
         <button class="primary full" style="margin-bottom:8px;" onclick="syncManual()">SINCRONIZAR AHORA (SYNC)</button>
@@ -2440,7 +2455,7 @@ function crearPedidoManual() {
   state.descartar_celebracion = false;
   state.descartar_celebracion_tickets = false;
   if (appConfig.sonido_nuevo_ticket) beepSound([880, 1174.66, 1567.98]);
-  persist(true); pushEstadoSupabase();
+  persist(true);
   showToast(`Pedido ${folio} creado`, "ok");
   setVista("TICKETS");
 }
@@ -2483,7 +2498,7 @@ function agregarProductoManual() {
   if (urg && !state.urgentes_activos.includes(nom)) state.urgentes_activos.push(nom);
   state.completados = state.completados.filter(x => x !== nom);
   state.descartar_celebracion = false;
-  persist(true); pushEstadoSupabase();
+  persist(true);
   showToast(`${nom} agregado`, "ok");
   render();
 }
@@ -2496,13 +2511,14 @@ function toggleDiaActivo(dia, checked) {
     act = act.filter(d => d !== dia);
   }
   appConfig.dias_entrega_activos = TODOS_LOS_DIAS.filter(d => act.includes(d));
-  persist(true); pushEstadoSupabase(); render();
+  persist(true);
+  render();
 }
 
 function guardarColaboradores() {
   const vals = Array.from(document.querySelectorAll(".colab-inp")).map(i => i.value.trim().toUpperCase()).filter(Boolean);
   appConfig.colaboradores = vals;
-  persist(true); pushEstadoSupabase();
+  persist(true);
   showToast("Equipo guardado", "ok");
   render();
 }
