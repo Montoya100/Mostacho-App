@@ -997,7 +997,10 @@ function buscarClienteBase(codigo = "", nombre = "") {
 async function fetchLoyverseReceipts() {
   try {
     const minStr = new Date(state.hora_corte_utc_iso).toISOString().split(".")[0] + "Z";
-    const url = `/.netlify/functions/loyverse?created_at_min=${encodeURIComponent(minStr)}`;
+    const apiBase = window.location.hostname.includes("netlify.app")
+      ? "/.netlify/functions/loyverse"
+      : "/loyverse";
+    const url = `${apiBase}?created_at_min=${encodeURIComponent(minStr)}`;
     const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) {
       ui.loyverseError = `Loyverse HTTP ${resp.status}`;
@@ -1034,7 +1037,7 @@ async function fetchLoyverseReceipts() {
     }
     return hayNuevo || ui.loyverseRecibos.length !== prevCount;
   } catch (e) {
-    ui.loyverseError = "Falta netlify/functions/loyverse.js";
+    ui.loyverseError = "Error conectando con Loyverse API";
     return false;
   }
 }
