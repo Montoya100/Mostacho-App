@@ -157,7 +157,20 @@
     .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .card-title { font-size: 13px; font-weight: 900; text-transform: uppercase; line-height: 1.15; flex: 1; display: flex; align-items: center; }
     .card-num { font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 900; line-height: 1; text-align: right; min-width: 40px; }
-    .card-colab { font-size: 10px; font-weight: 900; margin-top: 3px; text-transform: uppercase; opacity: 0.95; }
+    .card-bottom-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; flex-wrap: wrap;
+    }
+    .card-colab { font-size: 10px; font-weight: 900; text-transform: uppercase; opacity: 0.95; }
+    .card-prev-blur {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px; padding: 2px 9px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; font-weight: 900; color: #f8fafc;
+      letter-spacing: 0.3px; text-transform: uppercase;
+    }
     .card-controls { display: grid; grid-template-columns: 48% 50%; gap: 2%; }
     .capsula-subtabs {
       background: var(--bg-card); border-radius: 16px; padding: 5px; margin-bottom: 10px;
@@ -428,7 +441,6 @@ let state = Object.assign({
   respaldo: null
 }, loadJson(LS_STATE_KEY, {}));
 
-// Corte diario por defecto a las 06:00 UTC (medianoche en México)
 if (!state.hora_corte_utc_iso) {
   const now = new Date();
   const corte = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 6, 0, 0));
@@ -458,7 +470,8 @@ let ui = {
   lastSyncTime: "SIN RECIBOS",
   cloudSyncOk: false,
   lastCloudUpdatedAt: "",
-  numCamposColab: Math.max(6, appConfig.colaboradores.length)
+  numCamposColab: Math.max(6, appConfig.colaboradores.length),
+  notaCarruselIdx: 0
 };
 
 let pushEstadoTimer = null;
@@ -917,13 +930,18 @@ function toggleProductoCompletado(prod, cantMostrar) {
     state.cantidades_al_completar[prod] = Number(state.cantidades_al_completar[prod] || 0) + Number(cantMostrar || 1);
   }
   state.descartar_celebracion = false;
-  persist(); render();
+  persist(true);
+  pushEstadoSupabase();
+  render();
 }
 
 function asignarColaborador(prod, colab) {
-  if (!colab || colab === "NINGUNO") delete state.asignaciones_productos[prod];
-  else state.asignaciones_productos[prod] = colab;
-  persist(); render();
+  const limpio = String(colab || "").trim().toUpperCase();
+  if (!limpio || limpio === "NINGUNO") delete state.asignaciones_productos[prod];
+  else state.asignaciones_productos[prod] = limpio;
+  persist(true);
+  pushEstadoSupabase();
+  render();
 }
 
 function toggleTicketItem(uid) {
@@ -1434,8 +1452,11 @@ function render() {
   const notas = (state.notas_tablero || []).filter(n => n && n.trim());
   let notaBannerHtml = "";
   if (notas.length > 0 && ui.vista === "TABLERO") {
-    const idx = Math.floor(Date.now() / 10000) % notas.length;
-    notaBannerHtml = `<div class="banner-notas"><span class="banner-tag">NOTA ${idx + 1} DE ${notas.length}</span><span class="banner-text">${escapeHtml(notas[idx].toUpperCase())}</span></div>`;
+    const idx = (ui.notaCarruselIdx || 0) % notas.length;
+    notaBannerHtml = `<div class="banner-notas" id="banner-notas-carrusel">
+      <span class="banner-tag" id="banner-nota-tag">NOTA ${idx + 1} DE ${notas.length}</span>
+      <span class="banner-text" id="banner-nota-txt">${escapeHtml(notas[idx].toUpperCase())}</span>
+    </div>`;
   }
 
   const candadoHtml = state.candado_corte_activo
@@ -1522,13 +1543,24 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
       const isNew = (ahoraSec - tCre < 30) && !comp;
       const prevTerm = (!comp && !inf) ? Number(state.cantidades_al_completar[prod] || 0) : 0;
       const mostrar = inf ? "∞" : (comp ? cant : Math.max(0, cant - prevTerm));
+
       let cls = "card-pendiente";
       if (comp) cls = "card-completado";
-      else if (isNew) cls = "card-nuevo";
       else if (urg) cls = "card-urgente";
       else if (colab) cls = "card-asignado";
+      else if (isNew) cls = "card-nuevo";
 
       const flameHtml = (urg && !comp) ? ICONS.flame : "";
+      const prevBadgeHtml = (!comp && !inf && prevTerm > 0)
+        ? `<span class="card-prev-blur">YA HECHOS: ${prevTerm}</span>`
+        : "";
+      const bottomHtml = (colab || prevBadgeHtml)
+        ? `<div class="card-bottom-row">
+            ${colab ? `<div class="card-colab">${escapeHtml(colab)}</div>` : `<span></span>`}
+            ${prevBadgeHtml}
+          </div>`
+        : "";
+
       const opts = ["NINGUNO", ...appConfig.colaboradores].map(c => `<option value="${escapeHtml(c)}" ${c === colab ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
       g += `<div>
         <div class="card-master ${cls}">
@@ -1536,7 +1568,7 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
             <div class="card-title" title="${escapeHtml(prod)}">${flameHtml}<span>${escapeHtml(prod)}</span></div>
             <div class="card-num">${mostrar}</div>
           </div>
-          ${colab ? `<div class="card-colab">${escapeHtml(colab)}</div>` : ""}
+          ${bottomHtml}
         </div>
         <div class="card-controls">
           <button style="background:#1e293b;" onclick='toggleProductoCompletado(${JSON.stringify(prod)}, ${JSON.stringify(mostrar)})'>${comp ? "LISTO" : "TERMINAR"}</button>
@@ -2088,6 +2120,20 @@ setInterval(() => {
   const clk = document.getElementById("live-clock");
   if (clk) clk.textContent = getHoraMexicoStr();
 }, 1000);
+
+setInterval(() => {
+  const notas = (state.notas_tablero || []).filter(n => n && n.trim());
+  const tagEl = document.getElementById("banner-nota-tag");
+  const txtEl = document.getElementById("banner-nota-txt");
+  if (!tagEl || !txtEl || notas.length <= 1) return;
+  ui.notaCarruselIdx = ((ui.notaCarruselIdx || 0) + 1) % notas.length;
+  tagEl.textContent = `NOTA ${ui.notaCarruselIdx + 1} DE ${notas.length}`;
+  txtEl.textContent = notas[ui.notaCarruselIdx].toUpperCase();
+}, 5000);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 
 async function init() {
   render();
