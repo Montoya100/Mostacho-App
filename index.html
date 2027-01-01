@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
       --bg-app: #0b0f19;
@@ -46,38 +47,80 @@
       color-scheme: dark; min-height: 100vh;
     }
     .app-container {
-      max-width: 100%; padding: 8px 10px 118px 10px; margin: 0 auto;
+      max-width: 100%; padding: 8px 10px 136px 10px; margin: 0 auto;
     }
     .header-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      flex-wrap: wrap; margin-bottom: 8px;
+      flex-wrap: nowrap; margin-bottom: 8px;
     }
-    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .header-logo {
-      width: 72px; height: 72px; border-radius: 0; object-fit: contain;
+      width: 64px; height: 64px; border-radius: 0; object-fit: contain;
       background: transparent; padding: 0; flex-shrink: 0;
     }
     .header-title-row {
-      display: flex; align-items: center; gap: 9px;
+      display: flex; align-items: center; gap: 8px;
     }
     .header-title {
-      font-weight: 900; font-size: 25px; line-height: 1.05; margin: 0;
+      font-weight: 900; font-size: 22px; line-height: 1.05; margin: 0;
       letter-spacing: -0.5px; color: #ffffff;
       -webkit-font-smoothing: antialiased;
     }
+    .btn-drawer-menu {
+      width: 40px; height: 40px; padding: 0; border-radius: 8px;
+      background: transparent; border: none; color: #f8fafc;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .btn-drawer-menu:hover { background: rgba(255,255,255,0.06); }
+    .btn-drawer-menu svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+      z-index: 2500; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer-panel {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 270px; max-width: 82vw;
+      background: #0f172a; z-index: 2600;
+      transform: translateX(100%); transition: transform 0.22s ease;
+      display: flex; flex-direction: column; padding: 20px 14px;
+    }
+    .drawer-panel.open { transform: translateX(0); }
+    .drawer-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 6px 14px 6px; border-bottom: 1px solid #1e293b; margin-bottom: 10px;
+    }
+    .drawer-item {
+      width: 100%; height: 44px; justify-content: flex-start; gap: 14px;
+      background: transparent; border: none; border-radius: 10px;
+      margin-bottom: 4px; padding: 0 10px; font-size: 13px; font-weight: 800;
+      text-transform: none; letter-spacing: 0; color: #e2e8f0;
+    }
+    .drawer-item:hover { background: rgba(255,255,255,0.06); color: #ffffff; }
+    .drawer-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    /* FAB azul limpio con icono de lápiz (solo visible en Pedidos) */
+    .fab-nota {
+      position: fixed; bottom: 88px; right: 16px; z-index: 1100;
+      height: 44px; padding: 0 18px; border-radius: 999px;
+      background: var(--blue);
+      color: #ffffff; border: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      display: none; align-items: center; justify-content: center; gap: 7px;
+      font-size: 12px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
+      cursor: pointer;
+    }
+    .fab-nota:hover { background: #0284c7; }
+    .fab-nota svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
     .status-dot {
-      width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0;
-      background: #22c55e; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-      animation: pulseOnline 2s infinite;
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+      background: #22c55e;
     }
-    .status-dot.offline {
-      background: #ef4444; box-shadow: none; animation: none;
-    }
-    @keyframes pulseOnline {
-      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-      70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-    }
+    .status-dot.offline { background: #ef4444; }
+
     .sub-brand { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #9ca3af; font-weight: 800; letter-spacing: 0.5px; flex-wrap: wrap; margin-top: 2px; }
     .inline-ico {
       width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2;
@@ -95,7 +138,7 @@
     .ticket-mod-ico {
       width: 34px; height: 34px; stroke: #ffffff; fill: none; stroke-width: 2;
       stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
-      background: rgba(0, 0, 0, 0.22); padding: 6px; border-radius: 10px;
+      background: rgba(0, 0, 0, 0.2); padding: 6px; border-radius: 10px;
     }
     .sync-txt { color: #38bdf8; }
     .candado-badge { background: #292111; color: #fbbf24; padding: 1px 6px; border-radius: 5px; font-size: 8.5px; }
@@ -111,7 +154,7 @@
     .ig-search-input {
       width: 100%; height: 42px; background: #1a2234; border: 1px solid #28354d;
       border-radius: 999px; padding: 0 16px 0 40px; color: #f8fafc;
-      font-size: 13.5px; font-weight: 600; outline: none; transition: border-color 0.2s, background 0.2s;
+      font-size: 13.5px; font-weight: 600; outline: none;
     }
     .ig-search-input::placeholder { color: #64748b; }
     .ig-search-input:focus { border-color: var(--blue); background: #1f293f; }
@@ -127,9 +170,7 @@
       display: flex; align-items: center; justify-content: center;
       color: #f8fafc; cursor: pointer;
     }
-    .icon-filter-wrap.active {
-      background: var(--blue); border-color: #38bdf8; color: #fff;
-    }
+    .icon-filter-wrap.active { background: var(--blue); border-color: #38bdf8; color: #fff; }
     .icon-filter-wrap svg {
       width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2;
       stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
@@ -144,9 +185,7 @@
       background: var(--bg-card); border: 1px solid #28354d; border-radius: 10px;
       display: inline-flex; align-items: center; justify-content: center; color: #f8fafc;
     }
-    .icon-filter-btn.active {
-      background: var(--blue); border-color: #38bdf8; color: #fff;
-    }
+    .icon-filter-btn.active { background: var(--blue); border-color: #38bdf8; color: #fff; }
     .icon-filter-btn svg {
       width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2;
       stroke-linecap: round; stroke-linejoin: round;
@@ -177,13 +216,9 @@
     .banner-notas {
       background: var(--bg-card); border-radius: 12px; padding: 8px 12px;
       display: flex; align-items: center; gap: 10px; min-height: 42px; margin-bottom: 8px;
-      overflow: hidden;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      overflow: hidden; transition: opacity 0.3s ease;
     }
-    .banner-notas.saliendo {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
+    .banner-notas.saliendo { opacity: 0; }
     .banner-tag { background: var(--blue); color: #fff; font-weight: 900; font-size: 10px; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; white-space: nowrap; }
     .banner-text { color: #fff; font-size: 15px; font-weight: 900; text-transform: uppercase; word-break: break-word; }
     .metrics-row {
@@ -192,7 +227,7 @@
       margin-bottom: 10px; position: relative; overflow: hidden;
     }
     .progress-bg { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: #1f2937; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, #ea580c, #f97316, #fb923c); transition: width 0.4s; }
+    .progress-fill { height: 100%; background: var(--orange); transition: width 0.4s; }
     .metric-item { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #9ca3af; text-transform: uppercase; }
     .metric-item .val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 900; }
     .pct-avance { font-size: 10.5px; font-weight: 900; color: var(--green-light); text-transform: uppercase; }
@@ -203,11 +238,10 @@
     }
     .card-pendiente { background: #dc2626; }
     .card-asignado { background: #ea580c; }
-    .card-urgente { background: #b91c1c; border: 3px solid #facc15; }
-    .card-nuevo { background: #0077ed; animation: pulseBlue 1.2s infinite ease-in-out; }
+    .card-urgente { background: #b91c1c; border: 2px solid #facc15; }
+    .card-nuevo { background: #0077ed; }
     .card-completado { background: #15803d; opacity: 0.92; }
     .card-completado .card-title, .card-completado .card-num { text-decoration: line-through; text-decoration-thickness: 2px; }
-    @keyframes pulseBlue { 0%, 100% { background: #0077ed; } 50% { background: #0284c7; } }
     .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .card-title { font-size: 13px; font-weight: 900; text-transform: uppercase; line-height: 1.15; flex: 1; display: flex; align-items: center; }
     .card-num { font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 900; line-height: 1; text-align: right; min-width: 40px; }
@@ -218,8 +252,6 @@
     .card-prev-blur {
       display: inline-flex; align-items: center; gap: 4px;
       background: rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 999px; padding: 2px 9px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px; font-weight: 900; color: #f8fafc;
@@ -234,10 +266,10 @@
     }
     .btn-asignar-colab.asignado { background: #c2410c; border-color: #fb923c; color: #fff; }
     .capsula-subtabs {
-      background: var(--bg-card); border-radius: 16px; padding: 5px; margin-bottom: 10px;
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--bg-card); border-radius: 14px; padding: 4px; margin-bottom: 10px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
     }
-    .capsula-subtabs button { border-radius: 12px; height: 40px; background: transparent; color: #94a3b8; }
+    .capsula-subtabs button { border-radius: 10px; height: 38px; background: transparent; color: #94a3b8; }
     .capsula-subtabs button.primary { background: var(--blue); color: #fff; }
     .tab-badge {
       background: #dc2626; color: #ffffff; font-family: 'JetBrains Mono', monospace;
@@ -245,17 +277,28 @@
       border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
       padding: 0 5px; line-height: 1;
     }
-    .capsula-subtabs button.primary .tab-badge {
-      background: #ffffff; color: #0b0f19;
+    .capsula-subtabs button.primary .tab-badge { background: #ffffff; color: #0b0f19; }
+
+    .completed-section-title {
+      font-size: 18px; font-weight: 900; color: #f8fafc; letter-spacing: -0.3px;
+      margin: 22px 2px 10px 2px;
     }
+    .ticket-compact-card {
+      background: #121827; border: none; border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      cursor: pointer;
+    }
+    .ticket-compact-card:hover { background: #1e293b; }
+
     .ticket-card {
-      background: #0f172a; color: #f8fafc; border-radius: 20px; padding: 0;
-      margin-bottom: 16px; border: 1px solid #1e293b; overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 0;
+      margin-bottom: 14px; border: 1px solid #1e293b; overflow: hidden;
     }
     .ticket-hdr { padding: 14px 16px 12px 16px; color: #fff; position: relative; }
-    .ticket-hdr.blue { background: linear-gradient(135deg, #0077ed 0%, #0284c7 100%); }
-    .ticket-hdr.green { background: linear-gradient(135deg, #15803d 0%, #16a34a 100%); }
+    .ticket-hdr.blue { background: #0077ed; }
+    .ticket-hdr.green { background: #15803d; }
+    .ticket-hdr.clickable { cursor: pointer; }
     .ticket-days-pill {
       background: #0b0f19; padding: 8px 12px; margin: 0; display: flex;
       gap: 5px; justify-content: space-between; border-bottom: 1px solid #1e293b;
@@ -266,10 +309,10 @@
     }
     .day-chip.active { color: #fff; }
     .ticket-actions {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px 12px 8px 12px;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 10px 12px 8px 12px;
     }
     .ticket-actions button {
-      border-radius: 12px; height: 38px; padding: 0 4px; gap: 4px;
+      border-radius: 10px; height: 38px; padding: 0 4px; gap: 4px;
       font-size: 11px; font-family: 'JetBrains Mono', monospace;
     }
     .ticket-item-row {
@@ -277,7 +320,7 @@
     }
     .ticket-item-row:last-child { padding-bottom: 14px; }
     .ticket-item-btn {
-      min-height: 48px; padding: 10px 14px; border-radius: 14px; font-size: 13.5px;
+      min-height: 46px; padding: 10px 14px; border-radius: 12px; font-size: 13px;
       justify-content: flex-start; text-align: left; white-space: normal; height: auto; font-weight: 800;
     }
     .ticket-item-btn.done { text-decoration: line-through; opacity: 0.78; }
@@ -287,11 +330,9 @@
     .pill-paq { background: #1d4ed8; color: #dbeafe; }
     .pill-debe { background: #dc2626; color: #fff; }
     .pill-pagado { background: #15803d; color: #fff; }
-    .section-banner { background: #172554; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .section-banner { background: #172554; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     .section-title-ico { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-weight: 900; }
-    .pagos-toolbar-icons {
-      display: flex; align-items: center; gap: 6px; margin-bottom: 10px;
-    }
+    .pagos-toolbar-icons { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
     .pagos-filter-label {
       flex: 1; background: var(--bg-card); border: 1px solid #28354d; border-radius: 10px;
       height: 38px; padding: 0 12px; display: flex; align-items: center;
@@ -311,9 +352,7 @@
     .panel { background: #0f172a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .colab-grid-modal {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;
-    }
+    .colab-grid-modal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
     .colab-opt-btn {
       height: 48px; border-radius: 12px; font-size: 13px; font-weight: 900;
       background: #1e293b; color: #f8fafc; border: 1px solid #334155;
@@ -322,24 +361,22 @@
     .colab-opt-btn.clear { background: #0f172a; color: #94a3b8; grid-column: span 2; }
     .floating-navbar {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 28px); max-width: 420px; height: 62px;
-      background: rgba(18, 24, 39, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px;
+      width: calc(100% - 28px); max-width: 420px; height: 60px;
+      background: rgba(18, 24, 39, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px;
       display: flex; align-items: center; justify-content: space-around; padding: 0 10px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); z-index: 1000;
+      z-index: 1000;
     }
     .nav-item {
       position: relative;
       background: transparent; border: none; color: #94a3b8;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 3px; height: 48px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+      gap: 3px; height: 46px; padding: 0 18px; border-radius: 999px; cursor: pointer;
       font-size: 9.5px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase;
-      transition: all 0.2s ease;
     }
     .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .nav-item:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
     .nav-item.active { color: #ffffff; background: var(--blue); }
-    .nav-item.active svg { stroke-width: 2.4; }
+    .nav-item.active svg { stroke-width: 2.3; }
     .nav-badge {
       position: absolute; top: 3px; right: 8px;
       background: #dc2626; color: #fff; font-family: 'JetBrains Mono', monospace;
@@ -354,7 +391,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #091326; color: #f8fafc; border-radius: 18px; width: 100%; max-width: 560px;
+      background: #091326; color: #f8fafc; border-radius: 16px; width: 100%; max-width: 560px;
       max-height: 92vh; overflow-y: auto; padding: 16px; border: 1px solid #1e293b;
     }
     .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -365,12 +402,6 @@
     .toast {
       background: #1e293b; color: #fff; padding: 10px 14px; border-radius: 10px;
       font-size: 12.5px; font-weight: 800; border-left: 4px solid var(--blue);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-      animation: toastPop 0.16s ease-out;
-    }
-    @keyframes toastPop {
-      from { opacity: 0.7; transform: scale(0.96); }
-      to { opacity: 1; transform: scale(1); }
     }
     .toast.ok { border-color: var(--green-light); }
     .toast.err { border-color: var(--red-light); }
@@ -378,26 +409,72 @@
     .pub-card { background: var(--bg-card); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
     .pub-item { background: var(--bg-app); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; font-size: 13.5px; font-weight: 800; }
 
+    .preset-row-list {
+      display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; max-height: 150px; overflow-y: auto;
+    }
+    .preset-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #121827; padding: 6px 8px; border-radius: 9px;
+    }
+    .preset-item.editing { outline: 1.5px solid var(--blue); }
+    .preset-item-btn {
+      flex: 1; text-align: left; justify-content: flex-start; height: auto; padding: 2px 4px;
+      background: transparent; color: #e2e8f0; font-size: 11px; font-weight: 800;
+      white-space: normal; line-height: 1.2;
+    }
+    .preset-item-btn:hover { background: transparent; color: #fff; }
+    .preset-del-btn {
+      width: 28px; height: 28px; padding: 0; border-radius: 7px;
+      background: transparent; color: #f87171; flex-shrink: 0;
+    }
+    .preset-del-btn:hover { background: rgba(248,113,113,0.12); }
+
+    .btn-tv-pedidos {
+      display: none;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 900;
+      gap: 6px;
+      position: relative;
+    }
+    .btn-tv-pedidos:hover { background: #0284c7; }
+    .btn-tv-pedidos svg {
+      width: 18px; height: 18px; stroke: currentColor; fill: none;
+      stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .tv-badge {
+      background: #dc2626; color: #fff; font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; font-weight: 900; min-width: 18px; height: 18px;
+      border-radius: 999px; display: inline-flex; align-items: center;
+      justify-content: center; padding: 0 5px;
+    }
+    .tv-badge:empty { display: none; }
+
     @media (min-width: 1024px) {
-      .clock-box { font-size: 22px; padding: 8px 18px; }
-      .floating-navbar { bottom: 10px; height: 48px; max-width: 360px; padding: 0 8px; }
-      .nav-item { height: 36px; padding: 0 12px; flex-direction: row; gap: 6px; font-size: 10px; }
-      .nav-item svg { width: 17px; height: 17px; }
-      .nav-badge { position: static; border: none; margin-left: 2px; }
+      .app-container { padding-bottom: 16px; }
+      .clock-box { font-size: 20px; padding: 6px 16px; }
+      .floating-navbar { display: none !important; }
+      .btn-tv-pedidos { display: inline-flex; }
+      .fab-nota { bottom: 20px; right: 24px; }
     }
 
     @media (max-width: 768px) {
       .clock-box { display: none; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .tablero-grid { grid-template-columns: 1fr !important; }
-      .header-title { font-size: 21px; }
-      .header-logo { width: 58px; height: 58px; }
+      .header-title { font-size: 20px; }
+      .header-logo { width: 52px; height: 52px; }
       .floating-navbar {
         left: 10px !important;
         transform: none !important;
         width: calc(100% - 20px) !important;
-        max-width: 360px !important;
+        max-width: 400px !important;
       }
+      .fab-nota { bottom: 84px; right: 14px; }
     }
   </style>
 </head>
@@ -405,21 +482,58 @@
   <div id="toast-container" class="toast-container"></div>
   <div id="app" class="app-container"></div>
 
+  <!-- FAB azul con icono de lapicito (solo en Pedidos) -->
+  <button id="fab-nota" class="fab-nota" onclick="openNotaModal()" title="Nueva nota al tablero" aria-label="Nueva nota al tablero">
+    <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <span>NOTA</span>
+  </button>
+
+  <!-- Navbar inferior: Tablero / Pedidos (con camioncito) / Ruta -->
   <nav id="floating-navbar" class="floating-navbar" aria-label="Navegación principal">
     <button class="nav-item active" data-vista="TABLERO" onclick="setVista('TABLERO')">
       <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/></svg>
       <span>Tablero</span>
     </button>
-    <button class="nav-item" data-vista="TICKETS" onclick="setVista('TICKETS')">
+    <button class="nav-item" data-vista="PEDIDOS" onclick="setVista('PEDIDOS')">
       <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
       <span>Pedidos</span>
       <span id="nav-pedidos-badge" class="nav-badge"></span>
     </button>
-    <button class="nav-item" data-vista="AJUSTES" onclick="setVista('AJUSTES')">
+    <button class="nav-item" data-vista="RUTA" onclick="setVista('RUTA')">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+      <span>Ruta</span>
+    </button>
+  </nav>
+
+  <!-- Drawer Lateral limpio -->
+  <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside id="drawer-panel" class="drawer-panel" aria-label="Menú lateral">
+    <div class="drawer-hdr">
+      <div style="font-size:15px;font-weight:900;">Menú</div>
+      <button class="drawer-item" style="width:auto;height:32px;padding:0 8px;margin:0;" onclick="closeDrawer()" aria-label="Cerrar menú">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <button class="drawer-item" onclick="closeDrawer();ui.ajustesTab='TABLERO';setVista('AJUSTES');">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Ajustes</span>
     </button>
-  </nav>
+    <button class="drawer-item" onclick="closeDrawer();setVista('MANUAL');">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      <span>Pedido manual</span>
+    </button>
+    <button class="drawer-item" onclick="closeDrawer();openProductLabelModal(null, '');">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="18" y1="8" x2="18" y2="16"/></svg>
+      <span>Editor de etiquetas</span>
+    </button>
+    <button class="drawer-item" onclick="closeDrawer();syncManual();">
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      <span>Sincronizar ahora</span>
+    </button>
+    <div style="margin-top:auto;font-size:10.5px;color:#64748b;text-align:center;font-weight:800;">
+      Mostacho Botanas
+    </div>
+  </aside>
 
   <!-- Modal Nota Rápida al Tablero -->
   <div id="modal-nota-rapida" class="modal-backdrop" onclick="if(event.target===this)closeNotaModal()">
@@ -461,6 +575,7 @@
     </div>
   </div>
 
+  <!-- Modal Etiqueta QR Cliente -->
   <div id="modal-label" class="modal-backdrop">
     <div class="modal-box" style="text-align:center;background:#fff;color:#000;max-width:400px;">
       <div id="qr-hidden" style="position:fixed;left:-9999px;top:-9999px;"></div>
@@ -468,8 +583,47 @@
         <img id="label-preview-img" style="width:320px;height:240px;display:block;" alt="Etiqueta" />
       </div>
       <div id="label-status" style="font-size:11px;color:#475569;font-weight:700;margin-bottom:8px;">Generando etiqueta QR 40×30 mm...</div>
-      <button class="primary full" onclick="printLabelImage()" style="margin-bottom:6px;height:42px;">IMPRIMIR ETIQUETA QR (40×30 MM)</button>
+      <button class="primary full" onclick="printLabelImage()" style="margin-bottom:6px;height:42px;">IMPRIMIR ETIQUETA</button>
+      <button id="btn-label-productos" class="full" onclick="abrirProductosDesdeEtiqueta()" style="display:none;background:#1e293b;color:#fff;margin-bottom:6px;">PRODUCTOS</button>
       <button class="full" onclick="closeLabelModal()" style="background:#0f172a;color:#fff;">CERRAR</button>
+    </div>
+  </div>
+
+  <!-- Modal Editor de Etiqueta de Producto (Código de Barras 40x30 mm) -->
+  <div id="modal-prod-label" class="modal-backdrop" onclick="if(event.target===this)closeProductLabelModal()">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-hdr">
+        <h3 style="margin:0;font-size:15px;font-weight:900;">ETIQUETA DE PRODUCTO (40×30 MM)</h3>
+        <button class="red" onclick="closeProductLabelModal()" style="height:30px;padding:0 12px;">X</button>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label>Cliente asignado (opcional, para etiquetas especiales):</label>
+        <select id="pl-cliente" onchange="editingPresetIdx=null;renderProductLabelPresets()"></select>
+      </div>
+      <div id="prod-label-presets" class="preset-row-list"></div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label>Producto:</label>
+          <input id="pl-nombre" placeholder="Ej. PISTACHE" style="text-transform:uppercase;" oninput="renderProductLabelCanvas()" />
+        </div>
+        <div>
+          <label>Gramaje:</label>
+          <input id="pl-gramaje" placeholder="Ej. 250 g" oninput="renderProductLabelCanvas()" />
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>Código de barras (80% ancho):</label>
+        <input id="pl-barcode" placeholder="Ej. 7501234567890" oninput="renderProductLabelCanvas()" />
+      </div>
+      <div style="text-align:center;background:#fff;padding:10px;border-radius:10px;margin-bottom:10px;">
+        <canvas id="pl-canvas-hidden" style="display:none;"></canvas>
+        <img id="pl-preview-img" style="width:320px;height:240px;display:inline-block;border:1.5px solid #000;border-radius:4px;" alt="Vista previa etiqueta producto" />
+      </div>
+      <div class="grid-2" style="margin-bottom:6px;">
+        <button id="btn-save-preset" onclick="guardarPresetProducto()">GUARDAR PRESET</button>
+        <button class="primary" onclick="printProductLabelImage()">IMPRIMIR</button>
+      </div>
+      <button class="full" style="background:#1e293b;" onclick="closeProductLabelModal()">CERRAR</button>
     </div>
   </div>
 
@@ -513,21 +667,19 @@ const ICONS = {
   wallet: `<svg class="inline-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
   calendar: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
   modality: `<svg viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
-  note: `<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
   clockRange: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
   pendingOnly: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
-  trash: `<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
+  trash: `<svg class="act-ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
   pin: `<svg class="act-ico" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
   pkg: `<svg class="act-ico" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
   scan: `<svg class="act-ico" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
   print: `<svg class="act-ico" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
-  gear: `<svg class="act-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+  gear: `<svg class="act-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  menu: `<svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>`
 };
 
 function hideNetlifyBadge() {
-  document.querySelectorAll('a[href*="netlify.com"], [class*="netlify-badge"], [id*="netlify-badge"], iframe[src*="netlify"]').forEach(el => {
-    el.remove();
-  });
+  document.querySelectorAll('a[href*="netlify.com"], [class*="netlify-badge"], [id*="netlify-badge"], iframe[src*="netlify"]').forEach(el => el.remove());
 }
 setInterval(hideNetlifyBadge, 1200);
 
@@ -541,6 +693,7 @@ const ESTILOS_DIAS = {
 const LS_STATE_KEY = "mostacho_tablero_state_v1";
 const LS_CONFIG_KEY = "mostacho_tablero_config_v1";
 const LS_NAV_KEY = "mostacho_tablero_nav_v1";
+const LS_PROD_LABELS_KEY = "mostacho_prod_labels_v2";
 
 function loadJson(key, fallback) {
   try {
@@ -551,6 +704,12 @@ function loadJson(key, fallback) {
 function saveJson(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
 }
+
+let prodLabelPresets = loadJson(LS_PROD_LABELS_KEY, [
+  { nombre: "PISTACHE", gramaje: "250 g", barcode: "750000000001", clienteCodigo: "" }
+]);
+let editingPresetIdx = null;
+let currentLabelClienteCod = "";
 
 let appConfig = Object.assign({
   colaboradores: ["XOCHITL", "WENDY", "MONICA", "SOCORRO", "MARIA", "FATIMA", "MELISSA"],
@@ -569,6 +728,7 @@ let state = Object.assign({
   productos_manuales_global: {},
   tickets_manuales: [],
   tickets_archivados_pagos: [],
+  tickets_eliminados_ids: [],
   tickets_fijados: [],
   paquetes_tickets: {},
   paquetes_cargados_tickets: {},
@@ -605,17 +765,15 @@ if (!state.hora_corte_utc_iso) {
 
 function getTodayIsoLocal() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 const savedNav = loadJson(LS_NAV_KEY, {});
 let ui = {
-  vista: savedNav.vista || "TABLERO",
-  subtab: savedNav.subtab || "GESTION",
-  ajustesTab: savedNav.ajustesTab || "PEDIDO",
+  vista: (savedNav.vista === "TICKETS" ? "PEDIDOS" : (savedNav.vista || "TABLERO")),
+  pedidosSubtab: savedNav.pedidosSubtab || "PEDIDOS",
+  rutaSubtab: savedNav.rutaSubtab || "RUTA",
+  ajustesTab: savedNav.ajustesTab || "TABLERO",
   pagosUnlocked: false,
   filtroDiaTickets: "TODOS LOS DÍAS",
   filtroModTickets: "TODAS LAS MODALIDADES",
@@ -627,7 +785,9 @@ let ui = {
   filtroPagosFecha: getTodayIsoLocal(),
   filtroClientesTxt: "",
   clienteEditCodigo: null,
+  editandoProdManual: null,
   pedidoEnfocado: null,
+  expandedCompletedIds: [],
   lastScanMsg: null,
   showPublicRecibo: false,
   loyverseRecibos: [],
@@ -644,7 +804,8 @@ let ui = {
 function saveNavState() {
   saveJson(LS_NAV_KEY, {
     vista: ui.vista,
-    subtab: ui.subtab,
+    pedidosSubtab: ui.pedidosSubtab,
+    rutaSubtab: ui.rutaSubtab,
     ajustesTab: ui.ajustesTab
   });
 }
@@ -654,6 +815,15 @@ let cloudBusy = false;
 let prodAsignandoActual = "";
 let sharedAudioCtx = null;
 let toastTimer = null;
+
+function openDrawer() {
+  document.getElementById("drawer-backdrop").classList.add("open");
+  document.getElementById("drawer-panel").classList.add("open");
+}
+function closeDrawer() {
+  document.getElementById("drawer-backdrop").classList.remove("open");
+  document.getElementById("drawer-panel").classList.remove("open");
+}
 
 function unlockAudio() {
   try {
@@ -683,9 +853,7 @@ function showToast(msg, type = "info") {
   el.textContent = msg;
   cont.appendChild(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    if (el.parentNode) el.remove();
-  }, 2400);
+  toastTimer = setTimeout(() => { if (el.parentNode) el.remove(); }, 2400);
 }
 
 function beepSound(freqs = [880, 1174.66]) {
@@ -726,9 +894,7 @@ function formatMoney(n) {
 function getHoraMexicoStr() {
   try {
     return new Date().toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  } catch (e) {
-    return new Date().toLocaleTimeString();
-  }
+  } catch (e) { return new Date().toLocaleTimeString(); }
 }
 
 function getDiaSemanaMx() {
@@ -747,20 +913,35 @@ function getTicketId(rec, idx) {
 
 function getRecibosActivos() {
   const corteMs = new Date(state.hora_corte_utc_iso).getTime();
-  const filteredLoy = (ui.loyverseRecibos || []).filter(r => {
+  const elim = new Set(state.tickets_eliminados_ids || []);
+  const filteredLoy = (ui.loyverseRecibos || []).filter((r, i) => {
     if (r.cancelled_at) return false;
+    if (elim.has(getTicketId(r, i))) return false;
     const dStr = r.created_at || r.receipt_date;
     if (!dStr) return !state.candado_corte_activo;
     const ms = new Date(dStr).getTime();
     return state.candado_corte_activo ? ms > corteMs : ms >= corteMs;
   });
-  const filteredMan = (state.tickets_manuales || []).filter(r => {
+  const filteredMan = (state.tickets_manuales || []).filter((r, i) => {
+    if (elim.has(getTicketId(r, i))) return false;
     const dStr = r.created_at || r.receipt_date;
     if (!dStr) return true;
     const ms = new Date(dStr).getTime();
     return state.candado_corte_activo ? ms > corteMs : true;
   });
   return [...filteredLoy, ...filteredMan];
+}
+
+function eliminarPedido(tid, titulo) {
+  if (!confirm(`¿Eliminar el pedido "${titulo}"?`)) return;
+  if (!Array.isArray(state.tickets_eliminados_ids)) state.tickets_eliminados_ids = [];
+  if (!state.tickets_eliminados_ids.includes(tid)) state.tickets_eliminados_ids.push(tid);
+  state.tickets_manuales = (state.tickets_manuales || []).filter(t => String(t.id || "") !== tid);
+  state.tickets_fijados = (state.tickets_fijados || []).filter(x => x !== tid);
+  ui.expandedCompletedIds = ui.expandedCompletedIds.filter(x => x !== tid);
+  persist(true);
+  showToast("Pedido eliminado", "ok");
+  render();
 }
 
 function getPedidosPendientesCount(recibos) {
@@ -803,13 +984,11 @@ async function cargarEstadoSupabase() {
       cache: "no-store"
     });
     if (!resp.ok) {
-      console.error("Error HTTP Supabase GET:", resp.status, await resp.text());
       ui.cloudSyncOk = false;
       return false;
     }
     const rows = await resp.json();
     if (!Array.isArray(rows) || rows.length === 0) {
-      console.warn("Tabla tablero_estado vacía o no existe la fila:", CONFIG_DEFAULTS.SUPABASE_ESTADO_ID);
       ui.cloudSyncOk = false;
       ui.estadoCargadoDeNube = true;
       return false;
@@ -823,6 +1002,7 @@ async function cargarEstadoSupabase() {
       if (row.data.state && typeof row.data.state === "object") {
         state = Object.assign({}, state, row.data.state);
         if (!Array.isArray(state.pagos_ocultos_ids)) state.pagos_ocultos_ids = [];
+        if (!Array.isArray(state.tickets_eliminados_ids)) state.tickets_eliminados_ids = [];
         saveJson(LS_STATE_KEY, state);
       }
       if (row.data.appConfig && typeof row.data.appConfig === "object") {
@@ -838,7 +1018,6 @@ async function cargarEstadoSupabase() {
     }
     return false;
   } catch (e) {
-    console.error("Fallo de red/CORS con Supabase:", e);
     ui.cloudSyncOk = false;
     return false;
   } finally {
@@ -876,11 +1055,9 @@ async function pushEstadoSupabase() {
       ui.cloudSyncOk = true;
       ui.lastCloudUpdatedAt = (rows && rows[0] && rows[0].updated_at) ? rows[0].updated_at : nowIso;
     } else {
-      console.error("Error HTTP Supabase POST:", resp.status, await resp.text());
       ui.cloudSyncOk = false;
     }
   } catch (e) {
-    console.error("Fallo de red/CORS en POST Supabase:", e);
     ui.cloudSyncOk = false;
   }
 }
@@ -920,9 +1097,7 @@ async function cargarClientesSupabase() {
 
 async function upsertClienteSupabase(codigo, nombre, dia = "", mod = "PEDIDO EN RUTA", codigoAnterior = null) {
   try {
-    if (codigoAnterior && codigoAnterior !== codigo) {
-      await eliminarClienteSupabase(codigoAnterior);
-    }
+    if (codigoAnterior && codigoAnterior !== codigo) await eliminarClienteSupabase(codigoAnterior);
     const url = `${CONFIG_DEFAULTS.SUPABASE_URL}/rest/v1/${CONFIG_DEFAULTS.SUPABASE_TABLE}?on_conflict=codigo_cliente`;
     const resp = await fetch(url, {
       method: "POST",
@@ -1125,9 +1300,7 @@ function coincideFiltroFechaPago(fechaIso, modo, fechaRefStr) {
   const ref = new Date(parts[0], parts[1] - 1, parts[2]);
 
   if (modo === "DIA") {
-    return dt.getFullYear() === ref.getFullYear() &&
-           dt.getMonth() === ref.getMonth() &&
-           dt.getDate() === ref.getDate();
+    return dt.getFullYear() === ref.getFullYear() && dt.getMonth() === ref.getMonth() && dt.getDate() === ref.getDate();
   }
   if (modo === "SEMANA") {
     const dayOfWeek = (ref.getDay() + 6) % 7;
@@ -1156,10 +1329,7 @@ function getEtiquetaFiltroRuta() {
 }
 
 function limpiarPagados(listaIds) {
-  if (!listaIds || listaIds.length === 0) {
-    showToast("No hay pedidos pagados para limpiar");
-    return;
-  }
+  if (!listaIds || listaIds.length === 0) { showToast("No hay pedidos pagados para limpiar"); return; }
   const setOcultos = new Set(state.pagos_ocultos_ids || []);
   listaIds.forEach(id => setOcultos.add(id));
   state.pagos_ocultos_ids = Array.from(setOcultos);
@@ -1223,20 +1393,32 @@ function updateNavbarActive() {
   document.querySelectorAll("#floating-navbar .nav-item").forEach(btn => {
     btn.classList.toggle("active", btn.getAttribute("data-vista") === ui.vista);
   });
+  const fab = document.getElementById("fab-nota");
+  if (fab) {
+    fab.style.display = (ui.vista === "PEDIDOS" && ui.pedidosSubtab === "PEDIDOS") ? "inline-flex" : "none";
+  }
 }
 
 function setVista(v) { ui.vista = v; saveNavState(); render(); }
-function setSubtab(s) { ui.vista = "TICKETS"; ui.subtab = s; saveNavState(); render(); }
+function setPedidosSubtab(s) { ui.vista = "PEDIDOS"; ui.pedidosSubtab = s; saveNavState(); render(); }
+function setRutaSubtab(s) { ui.vista = "RUTA"; ui.rutaSubtab = s; saveNavState(); render(); }
 function setAjustesTab(t) { ui.ajustesTab = t; saveNavState(); render(); }
+
+function toggleExpandCompleted(tid) {
+  if (ui.expandedCompletedIds.includes(tid)) {
+    ui.expandedCompletedIds = ui.expandedCompletedIds.filter(x => x !== tid);
+  } else {
+    ui.expandedCompletedIds.push(tid);
+  }
+  renderTicketsListOnly();
+}
 
 function openNotaModal() {
   document.getElementById("inp-nota-rapida").value = "";
   document.getElementById("modal-nota-rapida").classList.add("open");
   setTimeout(() => document.getElementById("inp-nota-rapida").focus(), 100);
 }
-function closeNotaModal() {
-  document.getElementById("modal-nota-rapida").classList.remove("open");
-}
+function closeNotaModal() { document.getElementById("modal-nota-rapida").classList.remove("open"); }
 function enviarNotaRapida() {
   const v = document.getElementById("inp-nota-rapida").value.trim();
   if (!v) { showToast("Escribe una nota primero", "err"); return; }
@@ -1419,6 +1601,7 @@ function borrarTodo() {
   state.cantidades_al_completar = {};
   state.productos_manuales_global = {};
   state.tickets_manuales = [];
+  state.tickets_eliminados_ids = [];
   state.tickets_fijados = [];
   state.paquetes_cargados_tickets = {};
   state.paquetes_entregados_tickets = {};
@@ -1435,6 +1618,7 @@ function borrarTodo() {
   state.hora_corte_utc_iso = new Date().toISOString();
   state.candado_corte_activo = true;
   ui.idsRecibosConocidos = new Set();
+  ui.editandoProdManual = null;
   persist(true);
   showToast("Tablero limpio (Pagos blindados)", "ok");
   render();
@@ -1445,6 +1629,7 @@ function restaurarEstado() {
   const backup = state.respaldo;
   state = Object.assign({}, backup, { respaldo: null });
   ui.idsRecibosConocidos = null;
+  ui.editandoProdManual = null;
   persist(true);
   showToast("Tablero restaurado correctamente", "ok");
   render();
@@ -1461,10 +1646,7 @@ function openScannerModal(mode, tid = "", title = "ESCÁNER") {
   document.getElementById("inp-manual-scan").value = "";
   document.getElementById("modal-scanner").classList.add("open");
   setTimeout(() => {
-    if (typeof Html5Qrcode === "undefined") {
-      document.getElementById("cam-status").textContent = "Usa lectura manual";
-      return;
-    }
+    if (typeof Html5Qrcode === "undefined") { document.getElementById("cam-status").textContent = "Usa lectura manual"; return; }
     html5Qr = new Html5Qrcode("qr-reader");
     html5Qr.start(
       { facingMode: "environment" },
@@ -1481,15 +1663,10 @@ function openScannerModal(mode, tid = "", title = "ESCÁNER") {
 
 function closeScannerModal() {
   document.getElementById("modal-scanner").classList.remove("open");
-  if (html5Qr) {
-    html5Qr.stop().catch(() => {});
-    html5Qr = null;
-  }
+  if (html5Qr) { html5Qr.stop().catch(() => {}); html5Qr = null; }
 }
 
-function submitManualScan() {
-  handleScanResult(document.getElementById("inp-manual-scan").value);
-}
+function submitManualScan() { handleScanResult(document.getElementById("inp-manual-scan").value); }
 
 function handleScanResult(codeRaw) {
   const cod = String(codeRaw || "").trim().toUpperCase();
@@ -1542,16 +1719,25 @@ function handleScanResult(codeRaw) {
     total_paq: totPaq
   };
   ui.lastScanMsg = { type: "ok", text: `Pedido ubicado en #1: ${ui.pedidoEnfocado.cliente} [${cod}]` };
-  ui.vista = "TICKETS"; ui.subtab = "RUTA"; saveNavState();
+  ui.vista = "RUTA"; ui.rutaSubtab = "RUTA"; saveNavState();
   persist(true);
   showToast(ui.lastScanMsg.text, "ok");
   render();
 }
 
+/* Etiqueta QR Cliente */
 let labelDataUrl = "";
 function openLabelModal(cliente, codigo) {
   const cod = String(codigo || "CLIENTE").trim().toUpperCase();
   const nom = String(cliente || cod).trim().toUpperCase();
+  currentLabelClienteCod = cod;
+
+  const btnProd = document.getElementById("btn-label-productos");
+  const tieneProductos = prodLabelPresets.some(p => (p.clienteCodigo || "") === cod);
+  if (btnProd) {
+    btnProd.style.display = tieneProductos ? "inline-flex" : "none";
+  }
+
   document.getElementById("modal-label").classList.add("open");
   document.getElementById("label-status").textContent = "Generando etiqueta QR 40×30 mm...";
   labelDataUrl = "";
@@ -1572,21 +1758,48 @@ function openLabelModal(cliente, codigo) {
       const dw = logoImg.naturalWidth * ratio, dh = logoImg.naturalHeight * ratio;
       ctx.drawImage(logoImg, (W - dw) / 2, 10, dw, dh);
     } else {
-      ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.font = "900 100px Arial"; ctx.fillText("FRIMEX", W / 2, 100);
+      ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.font = "900 100px Arial"; ctx.fillText("MOSTACHO", W / 2, 100);
     }
     ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     let fs = 130;
     while (fs > 58) { ctx.font = `900 ${fs}px Arial`; if (ctx.measureText(nom).width <= W - 100) break; fs -= 6; }
     ctx.fillText(nom, W / 2, 290);
-    if (qrSource) ctx.drawImage(qrSource, (W - 620) / 2, 400, 620, 620);
+    if (qrSource) {
+      const qrSize = 620;
+      const qrX = (W - qrSize) / 2;
+      const qrY = 400;
+      ctx.drawImage(qrSource, qrX, qrY, qrSize, qrSize);
+      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+        const boxW = 160, boxH = 160;
+        const lRatio = Math.min(boxW / logoImg.naturalWidth, boxH / logoImg.naturalHeight);
+        const ldw = logoImg.naturalWidth * lRatio;
+        const ldh = logoImg.naturalHeight * lRatio;
+        const lx = (W - ldw) / 2;
+        const ly = qrY + (qrSize - ldh) / 2;
+
+        // Margen/halo blanco pegado a la silueta del logo (sin recuadro ni borde)
+        ctx.save();
+        ctx.shadowColor = "#ffffff";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        for (let k = 0; k < 6; k++) {
+          ctx.drawImage(logoImg, lx, ly, ldw, ldh);
+        }
+        ctx.restore();
+
+        // Logo nítido encima
+        ctx.drawImage(logoImg, lx, ly, ldw, ldh);
+      }
+    }
     ctx.font = "900 100px monospace";
     ctx.fillText(cod, W / 2, 1135);
     labelDataUrl = canvas.toDataURL("image/png");
     document.getElementById("label-preview-img").src = labelDataUrl;
-    document.getElementById("label-status").textContent = "40×30 mm · QR único listo";
+    document.getElementById("label-status").textContent = "40×30 mm · QR único con logo listo";
   };
 
-  new QRCode(hidden, { text: url.toString(), width: 620, height: 620, colorDark: "#000", colorLight: "#fff", correctLevel: QRCode.CorrectLevel.M });
+  new QRCode(hidden, { text: url.toString(), width: 620, height: 620, colorDark: "#000", colorLight: "#fff", correctLevel: QRCode.CorrectLevel.H });
   setTimeout(() => {
     const qrCanvas = hidden.querySelector("canvas") || hidden.querySelector("img");
     const img = new Image();
@@ -1597,11 +1810,206 @@ function openLabelModal(cliente, codigo) {
   }, 120);
 }
 function closeLabelModal() { document.getElementById("modal-label").classList.remove("open"); }
+function abrirProductosDesdeEtiqueta() {
+  const cod = currentLabelClienteCod || "";
+  closeLabelModal();
+  openProductLabelModal(null, cod);
+}
 function printLabelImage() {
   if (!labelDataUrl) return;
   const w = window.open("", "_blank");
   if (!w) { window.print(); return; }
   w.document.write(`<html><head><style>@page{size:40mm 30mm;margin:0;}html,body{margin:0;padding:0;}img{width:40mm;height:30mm;display:block;}</style></head><body><img src="${labelDataUrl}" onload="setTimeout(()=>{window.print();window.close();},150)"/></body></html>`);
+  w.document.close();
+}
+
+/* Editor Etiqueta de Producto (editar / eliminar / guardar) */
+let prodLabelDataUrl = "";
+let cachedLogoEtiquetaImg = null;
+
+function openProductLabelModal(preset = null, clienteCodigo = "") {
+  editingPresetIdx = null;
+  const cliSel = document.getElementById("pl-cliente");
+  if (cliSel) {
+    const opts = [`<option value="">GENERAL (TODOS LOS CLIENTES)</option>`]
+      .concat(appConfig.clientes_base.map(c => `<option value="${escapeHtml(c.codigo)}">${escapeHtml(c.codigo)} · ${escapeHtml(c.nombre)}</option>`));
+    cliSel.innerHTML = opts.join("");
+    cliSel.value = clienteCodigo || (preset && preset.clienteCodigo) || "";
+  }
+  const codAct = cliSel ? cliSel.value : "";
+  const matchList = prodLabelPresets.filter(p => (p.clienteCodigo || "") === codAct);
+  const first = preset || matchList[0] || prodLabelPresets[0] || { nombre: "PISTACHE", gramaje: "250 g", barcode: "750000000001", clienteCodigo: codAct };
+  document.getElementById("pl-nombre").value = first.nombre || "";
+  document.getElementById("pl-gramaje").value = first.gramaje || "";
+  document.getElementById("pl-barcode").value = first.barcode || "";
+  updateSavePresetBtn();
+  renderProductLabelPresets();
+  document.getElementById("modal-prod-label").classList.add("open");
+  if (!cachedLogoEtiquetaImg) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => { cachedLogoEtiquetaImg = img; renderProductLabelCanvas(); };
+    img.onerror = () => { renderProductLabelCanvas(); };
+    img.src = CONFIG_DEFAULTS.LOGO_ETIQUETA_URL;
+  } else {
+    renderProductLabelCanvas();
+  }
+}
+function closeProductLabelModal() {
+  editingPresetIdx = null;
+  document.getElementById("modal-prod-label").classList.remove("open");
+}
+
+function updateSavePresetBtn() {
+  const btn = document.getElementById("btn-save-preset");
+  if (btn) btn.textContent = editingPresetIdx !== null ? "ACTUALIZAR PRESET" : "GUARDAR PRESET";
+}
+
+function renderProductLabelPresets() {
+  const cont = document.getElementById("prod-label-presets");
+  const cliSel = document.getElementById("pl-cliente");
+  if (!cont) return;
+  const codAct = cliSel ? cliSel.value : "";
+  const visibles = prodLabelPresets
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => !codAct || (p.clienteCodigo || "") === codAct || !(p.clienteCodigo || ""));
+  if (!visibles.length) {
+    cont.innerHTML = `<span style="font-size:11px;color:#94a3b8;">Sin presets guardados para este cliente.</span>`;
+    return;
+  }
+  cont.innerHTML = visibles.map(({ p, idx }) => {
+    const isSpec = Boolean(p.clienteCodigo);
+    const isEdit = editingPresetIdx === idx;
+    return `<div class="preset-item ${isEdit ? "editing" : ""}">
+      <button class="preset-item-btn" onclick="applyProductPreset(${idx})">
+        ${escapeHtml(p.nombre)} · ${escapeHtml(p.gramaje || "")}
+        <span style="color:#94a3b8;font-family:'JetBrains Mono',monospace;margin-left:4px;">${escapeHtml(p.barcode || "")}</span>
+        ${isSpec ? `<span style="color:#38bdf8;margin-left:4px;">[${escapeHtml(p.clienteCodigo)}]</span>` : ""}
+      </button>
+      <button class="preset-del-btn" onclick="eliminarPresetProducto(${idx})" title="Eliminar código">${ICONS.trash}</button>
+    </div>`;
+  }).join("");
+}
+
+function applyProductPreset(idx) {
+  const p = prodLabelPresets[idx];
+  if (!p) return;
+  editingPresetIdx = idx;
+  document.getElementById("pl-nombre").value = p.nombre || "";
+  document.getElementById("pl-gramaje").value = p.gramaje || "";
+  document.getElementById("pl-barcode").value = p.barcode || "";
+  updateSavePresetBtn();
+  renderProductLabelPresets();
+  renderProductLabelCanvas();
+}
+
+function eliminarPresetProducto(idx) {
+  const p = prodLabelPresets[idx];
+  if (!p) return;
+  if (!confirm(`¿Eliminar "${p.nombre} ${p.gramaje || ""}"?`)) return;
+  prodLabelPresets.splice(idx, 1);
+  if (editingPresetIdx === idx) editingPresetIdx = null;
+  else if (editingPresetIdx !== null && editingPresetIdx > idx) editingPresetIdx--;
+  saveJson(LS_PROD_LABELS_KEY, prodLabelPresets);
+  updateSavePresetBtn();
+  renderProductLabelPresets();
+  showToast("Código eliminado", "ok");
+}
+
+function guardarPresetProducto() {
+  const nombre = document.getElementById("pl-nombre").value.trim().toUpperCase();
+  const gramaje = document.getElementById("pl-gramaje").value.trim();
+  const barcode = document.getElementById("pl-barcode").value.trim();
+  const clienteCodigo = (document.getElementById("pl-cliente").value || "").trim().toUpperCase();
+  if (!nombre) { showToast("Escribe el nombre del producto", "err"); return; }
+
+  if (editingPresetIdx !== null && prodLabelPresets[editingPresetIdx]) {
+    prodLabelPresets[editingPresetIdx] = { nombre, gramaje, barcode, clienteCodigo };
+    showToast(`Actualizado: ${nombre}`, "ok");
+  } else {
+    const existingIdx = prodLabelPresets.findIndex(p => p.nombre === nombre && p.gramaje === gramaje && (p.clienteCodigo || "") === clienteCodigo);
+    if (existingIdx >= 0) prodLabelPresets[existingIdx] = { nombre, gramaje, barcode, clienteCodigo };
+    else prodLabelPresets.push({ nombre, gramaje, barcode, clienteCodigo });
+    showToast(`Preset guardado: ${nombre}${clienteCodigo ? " (" + clienteCodigo + ")" : ""}`, "ok");
+  }
+  editingPresetIdx = null;
+  saveJson(LS_PROD_LABELS_KEY, prodLabelPresets);
+  updateSavePresetBtn();
+  renderProductLabelPresets();
+}
+
+function renderProductLabelCanvas() {
+  const nom = (document.getElementById("pl-nombre").value || "PRODUCTO").trim().toUpperCase();
+  const gram = (document.getElementById("pl-gramaje").value || "").trim();
+  const code = (document.getElementById("pl-barcode").value || "000000").trim();
+  const W = 1890, H = 1417;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  if (cachedLogoEtiquetaImg && cachedLogoEtiquetaImg.complete && cachedLogoEtiquetaImg.naturalWidth > 0) {
+    const ratio = Math.min((W - 240) / cachedLogoEtiquetaImg.naturalWidth, 210 / cachedLogoEtiquetaImg.naturalHeight);
+    const dw = cachedLogoEtiquetaImg.naturalWidth * ratio, dh = cachedLogoEtiquetaImg.naturalHeight * ratio;
+    ctx.drawImage(cachedLogoEtiquetaImg, (W - dw) / 2, 30, dw, dh);
+  } else {
+    ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.font = "900 95px Arial";
+    ctx.fillText("MOSTACHO", W / 2, 120);
+  }
+
+  ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  let fs = 210;
+  while (fs > 80) {
+    ctx.font = `900 ${fs}px Arial`;
+    if (ctx.measureText(nom).width <= W - 120) break;
+    fs -= 8;
+  }
+  ctx.fillText(nom, W / 2, 415);
+
+  const bcCanvas = document.getElementById("pl-canvas-hidden");
+  const targetBcW = W * 0.80;
+  const maxBcH = 520;
+  if (typeof JsBarcode !== "undefined" && code) {
+    try {
+      JsBarcode(bcCanvas, code, {
+        format: "CODE128",
+        displayValue: true,
+        fontSize: 42,
+        fontOptions: "bold",
+        height: 220,
+        width: 4,
+        margin: 0,
+        background: "#ffffff",
+        lineColor: "#000000"
+      });
+      ctx.drawImage(bcCanvas, (W - targetBcW) / 2, 600, targetBcW, maxBcH);
+    } catch (e) {
+      ctx.font = "900 90px monospace";
+      ctx.fillText(code, W / 2, 860);
+    }
+  } else {
+    ctx.font = "900 90px monospace";
+    ctx.fillText(code, W / 2, 860);
+  }
+
+  if (gram) {
+    ctx.fillStyle = "#000";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "900 115px Arial";
+    ctx.fillText(gram, W - 95, H - 75);
+  }
+
+  prodLabelDataUrl = canvas.toDataURL("image/png");
+  const prev = document.getElementById("pl-preview-img");
+  if (prev) prev.src = prodLabelDataUrl;
+}
+function printProductLabelImage() {
+  if (!prodLabelDataUrl) return;
+  const w = window.open("", "_blank");
+  if (!w) { window.print(); return; }
+  w.document.write(`<html><head><style>@page{size:40mm 30mm;margin:0;}html,body{margin:0;padding:0;}img{width:40mm;height:30mm;display:block;}</style></head><body><img src="${prodLabelDataUrl}" onload="setTimeout(()=>{window.print();window.close();},150)"/></body></html>`);
   w.document.close();
 }
 
@@ -1701,7 +2109,9 @@ function closeDetalleRutaModal() { document.getElementById("modal-detalle-ruta")
 
 function renderPublicQR(codRaw) {
   const nav = document.getElementById("floating-navbar");
+  const fab = document.getElementById("fab-nota");
   if (nav) nav.style.display = "none";
+  if (fab) fab.style.display = "none";
   const cod = String(codRaw || "").trim().toUpperCase();
   const recibos = getRecibosActivos();
   const cli = buscarClienteBase(cod, "");
@@ -1719,7 +2129,9 @@ function renderPublicQR(codRaw) {
 
   let html = `<div class="pub-wrap">
     <div style="text-align:center;margin-bottom:14px;">
-      <div style="font-size:20px;font-weight:900;letter-spacing:1px;">MOSTACHO BOTANAS</div>
+      <div style="background:#ffffff;display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border-radius:14px;margin-bottom:6px;">
+        <img src="${CONFIG_DEFAULTS.LOGO_ETIQUETA_URL}" alt="Mostacho" style="max-height:46px;max-width:220px;object-fit:contain;display:block;" onerror="this.parentElement.innerHTML='<strong style=color:#000>MOSTACHO BOTANAS</strong>'" />
+      </div>
       <div style="font-size:11px;font-weight:900;color:#94a3b8;margin-top:4px;">CONSULTA DE PEDIDO · ${escapeHtml(cod)}</div>
     </div>`;
 
@@ -1735,6 +2147,19 @@ function renderPublicQR(codRaw) {
       const tot = Number(m.r.total_money || state.montos_manuales_tickets[m.tid] || 0);
       const stTxt = ent ? "ENTREGADO" : (carg > 0 ? "EN RUTA" : "EN PREPARACIÓN");
       const stBg = ent ? "#15803d" : (carg > 0 ? "#ea580c" : "#0077ed");
+      const itemsHtml = (m.r.line_items || []).map(it => {
+        const qty = Number(it.quantity || 1);
+        const unitPrice = Number(it.price || 0);
+        const lineTotal = Number(it.total_money || it.line_total || (unitPrice * qty) || 0);
+        return `<div class="pub-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="min-width:0;">
+            <span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${qty}X</span>
+            <span>${escapeHtml(getLineItemName(it).toUpperCase())}</span>
+            ${ui.showPublicRecibo && unitPrice > 0 ? `<div style="font-size:10.5px;color:#94a3b8;font-weight:700;">${formatMoney(unitPrice)} c/u</div>` : ""}
+          </div>
+          ${ui.showPublicRecibo && lineTotal > 0 ? `<span style="color:#4ade80;font-family:'JetBrains Mono',monospace;white-space:nowrap;">${formatMoney(lineTotal)}</span>` : ""}
+        </div>`;
+      }).join("");
       html += `<div class="pub-card">
         <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
           <span class="pill" style="background:${stBg};color:#fff;">${stTxt}</span>
@@ -1742,8 +2167,11 @@ function renderPublicQR(codRaw) {
         </div>
         <div style="font-size:20px;font-weight:900;">${escapeHtml(m.nom || nomBase || cod)}</div>
         <div style="font-size:11.5px;color:#94a3b8;margin:4px 0 10px 0;">PEDIDO #${escapeHtml(m.fol || "S/N")}</div>
-        ${ui.showPublicRecibo ? `<div style="background:#0b0f19;padding:8px 12px;border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;"><span>TOTAL:</span><strong style="color:#4ade80;font-family:'JetBrains Mono',monospace;">${formatMoney(tot)}</strong></div>` : ""}
-        ${(m.r.line_items || []).map(it => `<div class="pub-item"><span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${Number(it.quantity||1)}X</span> ${escapeHtml(getLineItemName(it).toUpperCase())}</div>`).join("")}
+        ${itemsHtml}
+        ${ui.showPublicRecibo ? `<div style="background:#0b0f19;padding:10px 14px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;border:1px solid #1e293b;">
+          <span style="font-weight:900;font-size:13px;">TOTAL DEL RECIBO:</span>
+          <strong style="color:#4ade80;font-size:18px;font-family:'JetBrains Mono',monospace;">${formatMoney(tot)}</strong>
+        </div>` : ""}
       </div>`;
     });
     html += `<button class="full primary" onclick="ui.showPublicRecibo=!ui.showPublicRecibo;render()" style="margin-bottom:10px;">${ui.showPublicRecibo ? "OCULTAR RECIBO" : "MOSTRAR RECIBO"}</button>`;
@@ -1783,10 +2211,8 @@ function renderSearchInputHtml(placeholder, value, onInputJs, inputId) {
 function render() {
   const urlParams = new URLSearchParams(window.location.search);
   const verParam = urlParams.get("ver");
-  if (verParam) {
-    renderPublicQR(verParam);
-    return;
-  }
+  if (verParam) { renderPublicQR(verParam); return; }
+
   const nav = document.getElementById("floating-navbar");
   if (nav) nav.style.display = "flex";
   updateNavbarActive();
@@ -1827,7 +2253,14 @@ function render() {
     ? `<span class="candado-badge">DESDE ${new Date(state.hora_corte_utc_iso).toLocaleString("es-MX", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>`
     : "";
 
-  const mainTitle = ui.vista === "TICKETS" ? "Pedidos" : (ui.vista === "AJUSTES" ? "Ajustes" : "Tablero de Producción");
+  const titleMap = {
+    TABLERO: "Tablero de Producción",
+    PEDIDOS: "Pedidos",
+    RUTA: "Ruta",
+    MANUAL: "Pedido manual",
+    AJUSTES: "Ajustes"
+  };
+  const mainTitle = titleMap[ui.vista] || "Tablero";
   const statusDotHtml = ui.vista === "TABLERO"
     ? `<span class="status-dot ${ui.cloudSyncOk ? "" : "offline"}" title="${ui.cloudSyncOk ? "En línea con Supabase" : "Sin conexión"}"></span>`
     : "";
@@ -1836,7 +2269,7 @@ function render() {
     <div class="header-bar">
       <div class="header-left">
         <img class="header-logo" src="${CONFIG_DEFAULTS.LOGO_TITULO_URL}" alt="Logo Mostacho" onerror="this.style.display='none'" />
-        <div>
+        <div style="min-width:0;">
           <div class="header-title-row">
             <h1 class="header-title">${mainTitle}</h1>
             ${statusDotHtml}
@@ -1849,8 +2282,16 @@ function render() {
           </div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;">
+      <div class="header-right">
         <div class="clock-box" id="live-clock">${getHoraMexicoStr()}</div>
+        <button class="btn-tv-pedidos" onclick="setVista(ui.vista==='PEDIDOS'?'TABLERO':'PEDIDOS')" title="Ir a Pedidos">
+          <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span>${ui.vista === "PEDIDOS" ? "TABLERO" : "PEDIDOS"}</span>
+          ${pedidosPendientes > 0 && ui.vista !== "PEDIDOS" ? `<span class="tv-badge">${pedidosPendientes}</span>` : ""}
+        </button>
+        <button class="btn-drawer-menu" onclick="openDrawer()" aria-label="Abrir menú lateral" title="Menú / Ajustes">
+          ${ICONS.menu}
+        </button>
       </div>
     </div>
     ${notaBannerHtml}
@@ -1864,8 +2305,12 @@ function render() {
       <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;"></div></div>
     </div>`;
     html += renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes);
-  } else if (ui.vista === "TICKETS") {
-    html += renderTicketsView(recibos, ahoraSec, pedidosPendientes);
+  } else if (ui.vista === "PEDIDOS") {
+    html += renderPedidosSection(recibos, pedidosPendientes);
+  } else if (ui.vista === "RUTA") {
+    html += renderRutaSection(recibos);
+  } else if (ui.vista === "MANUAL") {
+    html += renderPedidoManualView();
   } else if (ui.vista === "AJUSTES") {
     html += renderAjustesView();
   }
@@ -1915,14 +2360,9 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
       else if (isNew) cls = "card-nuevo";
 
       const flameHtml = (urg && !comp) ? ICONS.flame : "";
-      const prevBadgeHtml = (!comp && !inf && prevTerm > 0)
-        ? `<span class="card-prev-blur">YA HECHOS: ${prevTerm}</span>`
-        : "";
+      const prevBadgeHtml = (!comp && !inf && prevTerm > 0) ? `<span class="card-prev-blur">YA HECHOS: ${prevTerm}</span>` : "";
       const bottomHtml = (colab || prevBadgeHtml)
-        ? `<div class="card-bottom-row">
-            ${colab ? `<div class="card-colab">${escapeHtml(colab)}</div>` : `<span></span>`}
-            ${prevBadgeHtml}
-          </div>`
+        ? `<div class="card-bottom-row">${colab ? `<div class="card-colab">${escapeHtml(colab)}</div>` : `<span></span>`}${prevBadgeHtml}</div>`
         : "";
 
       g += `<div>
@@ -1944,35 +2384,68 @@ function renderTableroView(conteo, infinitos, ahoraSec, piezasPendientes) {
 
   let out = pendientes.length ? renderGrid(pendientes) : "";
   if (terminados.length) {
-    out += `<div style="display:flex;align-items:center;gap:10px;margin:16px 0 10px 0;">
-      <div style="flex:1;border-top:2px dotted #15803d;"></div>
-      <span style="font-size:12px;font-weight:900;color:#22c55e;">TERMINADOS (${terminados.length})</span>
-      <div style="flex:1;border-top:2px dotted #15803d;"></div>
-    </div>` + renderGrid(terminados);
+    out += `<div class="completed-section-title">Terminados (${terminados.length})</div>` + renderGrid(terminados);
   }
   return out;
 }
 
-function filterTicketsList(recibos) {
-  const q = ui.filtroPedidosTxt.trim().toUpperCase();
-  return recibos.filter((r, idx) => {
-    const tid = getTicketId(r, idx);
-    const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
-    const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
-    const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
-    if (ui.filtroDiaTickets !== "TODOS LOS DÍAS" && dia !== ui.filtroDiaTickets) return false;
-    if (ui.filtroModTickets !== "TODAS LAS MODALIDADES" && mod !== ui.filtroModTickets) return false;
-    if (q) {
-      const tit = String(state.titulos_personalizados_tickets[tid] || r.customer_name || "").toUpperCase();
-      const cod = String(state.codigos_clientes_tickets[tid] || "").toUpperCase();
-      const fol = String(r.receipt_number || "").toUpperCase();
-      if (!tit.includes(q) && !cod.includes(q) && !fol.includes(q)) return false;
-    }
-    return true;
-  });
+function renderPedidosSection(recibos, pedidosPendientes) {
+  let h = `<div class="capsula-subtabs">
+    <button class="${ui.pedidosSubtab === "PEDIDOS" ? "primary" : ""}" onclick="setPedidosSubtab('PEDIDOS')">
+      <span>PEDIDOS</span>
+      ${pedidosPendientes > 0 ? `<span class="tab-badge">${pedidosPendientes}</span>` : ""}
+    </button>
+    <button class="${ui.pedidosSubtab === "CLIENTES" ? "primary" : ""}" onclick="setPedidosSubtab('CLIENTES')">
+      <span>CLIENTES</span>
+    </button>
+  </div>`;
+
+  if (ui.pedidosSubtab === "PEDIDOS") {
+    const diaActivo = ui.filtroDiaTickets !== "TODOS LOS DÍAS";
+    const modActivo = ui.filtroModTickets !== "TODAS LAS MODALIDADES";
+    h += renderSearchInputHtml(
+      "Buscar pedido, cliente, código o folio...",
+      ui.filtroPedidosTxt,
+      "ui.filtroPedidosTxt=this.value;renderTicketsListOnly();",
+      "search-pedidos-input"
+    );
+    h += `<div class="pedidos-toolbar-icons">
+      <button class="primary btn-scan" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
+      <div class="icon-filter-wrap ${diaActivo ? "active" : ""}" title="Filtrar por día: ${escapeHtml(ui.filtroDiaTickets)}">
+        ${ICONS.calendar}
+        <select onchange="ui.filtroDiaTickets=this.value;render()" aria-label="Filtrar por día">
+          ${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos, "SIN ASIGNAR"].map(d => `<option ${d === ui.filtroDiaTickets ? "selected" : ""}>${d}</option>`).join("")}
+        </select>
+      </div>
+      <div class="icon-filter-wrap ${modActivo ? "active" : ""}" title="Filtrar por modalidad: ${escapeHtml(ui.filtroModTickets)}">
+        ${ICONS.modality}
+        <select onchange="ui.filtroModTickets=this.value;render()" aria-label="Filtrar por modalidad">
+          ${["TODAS LAS MODALIDADES", "PEDIDO EN RUTA", "PASAR A RECOGER"].map(m => `<option ${m === ui.filtroModTickets ? "selected" : ""}>${m}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div id="tickets-list-container">${buildTicketsCardsHtml(recibos)}</div>`;
+  } else {
+    h += `<div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h4 style="margin:0;">CLIENTES (${appConfig.clientes_base.length})</h4>
+        <div style="display:flex;gap:6px;">
+          <button class="primary" onclick="cargarClientesSupabase().then(res=>{if(res){showToast(res.length+' clientes cargados','ok');render();}else showToast('Error Supabase','err');})">REFRESCAR</button>
+        </div>
+      </div>
+      ${renderSearchInputHtml(
+        "Buscar cliente por código o nombre...",
+        ui.filtroClientesTxt,
+        "ui.filtroClientesTxt=this.value;renderClientesListOnly();",
+        "search-clientes-input"
+      )}
+      <div id="clientes-list-container" style="max-height:60vh;overflow-y:auto;">${buildClientesListHtml()}</div>
+    </div>`;
+  }
+  return h;
 }
 
-function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
+function renderRutaSection(recibos) {
   const ocultos = new Set(state.pagos_ocultos_ids || []);
   const pedidosCfg = [];
   const idsAct = new Set();
@@ -1990,51 +2463,17 @@ function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
   const pedidosPagosVisibles = pedidosPagosAll.filter(p => !ocultos.has(p.ticket_id));
   const pendPagosCount = pedidosPagosVisibles.filter(p => !p.pagado).length;
 
-  let h = "";
-  if (ui.subtab === "GESTION") {
-    h += renderSearchInputHtml(
-      "Buscar pedido, cliente, código o folio...",
-      ui.filtroPedidosTxt,
-      "ui.filtroPedidosTxt=this.value;renderTicketsListOnly();",
-      "search-pedidos-input"
-    );
-  }
-
-  h += `<div class="capsula-subtabs">
-    <button class="${ui.subtab === "GESTION" ? "primary" : ""}" onclick="setSubtab('GESTION')">
-      <span>PEDIDOS</span>
-      ${pedidosPendientes > 0 ? `<span class="tab-badge">${pedidosPendientes}</span>` : ""}
+  let h = `<div class="capsula-subtabs">
+    <button class="${ui.rutaSubtab === "RUTA" ? "primary" : ""}" onclick="setRutaSubtab('RUTA')">
+      ${ICONS.route}<span>RUTA</span>
     </button>
-    <button class="${ui.subtab === "RUTA" ? "primary" : ""}" onclick="setSubtab('RUTA')">RUTA</button>
-    <button class="${ui.subtab === "PAGOS" ? "primary" : ""}" onclick="setSubtab('PAGOS')">
-      <span>PAGOS</span>
+    <button class="${ui.rutaSubtab === "PAGOS" ? "primary" : ""}" onclick="setRutaSubtab('PAGOS')">
+      ${ICONS.wallet}<span>PAGOS</span>
       ${pendPagosCount > 0 ? `<span class="tab-badge">${pendPagosCount}</span>` : ""}
     </button>
   </div>`;
 
-  if (ui.subtab === "GESTION") {
-    const diaActivo = ui.filtroDiaTickets !== "TODOS LOS DÍAS";
-    const modActivo = ui.filtroModTickets !== "TODAS LAS MODALIDADES";
-    h += `<div class="pedidos-toolbar-icons">
-      <button class="primary btn-scan" onclick="openScannerModal('CARGAR_A_RUTA','','SUBIR A RUTA')">ESCÁNER</button>
-      <button class="icon-filter-btn" onclick="openNotaModal()" title="Enviar nota al tablero" aria-label="Enviar nota al tablero">
-        ${ICONS.note}
-      </button>
-      <div class="icon-filter-wrap ${diaActivo ? "active" : ""}" title="Filtrar por día: ${escapeHtml(ui.filtroDiaTickets)}">
-        ${ICONS.calendar}
-        <select onchange="ui.filtroDiaTickets=this.value;render()" aria-label="Filtrar por día">
-          ${["TODOS LOS DÍAS", ...appConfig.dias_entrega_activos, "SIN ASIGNAR"].map(d => `<option ${d === ui.filtroDiaTickets ? "selected" : ""}>${d}</option>`).join("")}
-        </select>
-      </div>
-      <div class="icon-filter-wrap ${modActivo ? "active" : ""}" title="Filtrar por modalidad: ${escapeHtml(ui.filtroModTickets)}">
-        ${ICONS.modality}
-        <select onchange="ui.filtroModTickets=this.value;render()" aria-label="Filtrar por modalidad">
-          ${["TODAS LAS MODALIDADES", "PEDIDO EN RUTA", "PASAR A RECOGER"].map(m => `<option ${m === ui.filtroModTickets ? "selected" : ""}>${m}</option>`).join("")}
-        </select>
-      </div>
-    </div>
-    <div id="tickets-list-container">${buildTicketsCardsHtml(recibos)}</div>`;
-  } else if (ui.subtab === "RUTA") {
+  if (ui.rutaSubtab === "RUTA") {
     const diaRutaActivo = ui.filtroDiaRuta !== "TODOS LOS DÍAS";
     const modRutaActivo = ui.filtroModRuta !== "PEDIDO EN RUTA";
     h += `<div class="section-banner">
@@ -2111,7 +2550,7 @@ function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
         </div>
       </div>`;
     });
-  } else if (ui.subtab === "PAGOS") {
+  } else {
     if (!ui.pagosUnlocked) {
       h += `<div class="panel" style="max-width:400px;margin:20px auto;text-align:center;">
         <h3 style="margin-top:0;">ACCESO RESTRINGIDO</h3>
@@ -2119,9 +2558,7 @@ function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
         <button class="primary full" onclick="if(document.getElementById('inp-pin-pagos').value.trim()===String(appConfig.pin_admin_pagos||'7031').trim()){ui.pagosUnlocked=true;render();}else{showToast('Contraseña incorrecta','err');}">ENTRAR</button>
       </div>`;
     } else {
-      const filtradosPagos = pedidosPagosVisibles.filter(p =>
-        coincideFiltroFechaPago(p.fechaIso, ui.filtroPagosModo, ui.filtroPagosFecha)
-      );
+      const filtradosPagos = pedidosPagosVisibles.filter(p => coincideFiltroFechaPago(p.fechaIso, ui.filtroPagosModo, ui.filtroPagosFecha));
       const pend = filtradosPagos.filter(p => !p.pagado);
       const pagados = filtradosPagos.filter(p => p.pagado);
       const pagadosIds = pagados.map(p => p.ticket_id);
@@ -2134,12 +2571,11 @@ function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
           <button onclick="ui.pagosUnlocked=false;render()">BLOQUEAR</button>
         </div>
       </div>
-
       <div class="pagos-toolbar-icons">
         <div class="pagos-filter-label">${escapeHtml(getEtiquetaPeriodoPagos())}</div>
-        <div class="icon-filter-wrap ${periodoActivo ? "active" : ""}" title="Periodo: Todas / Día / Semana / Mes">
+        <div class="icon-filter-wrap ${periodoActivo ? "active" : ""}" title="Periodo">
           ${ICONS.clockRange}
-          <select onchange="ui.filtroPagosModo=this.value;render()" aria-label="Filtrar periodo">
+          <select onchange="ui.filtroPagosModo=this.value;render()">
             <option value="TODAS" ${ui.filtroPagosModo === "TODAS" ? "selected" : ""}>Todas las fechas</option>
             <option value="DIA" ${ui.filtroPagosModo === "DIA" ? "selected" : ""}>Por día</option>
             <option value="SEMANA" ${ui.filtroPagosModo === "SEMANA" ? "selected" : ""}>Por semana</option>
@@ -2148,13 +2584,12 @@ function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
         </div>
         <div class="icon-filter-wrap ${periodoActivo ? "active" : ""}" title="Elegir fecha">
           ${ICONS.calendar}
-          <input type="date" value="${escapeHtml(ui.filtroPagosFecha)}" onchange="ui.filtroPagosFecha=this.value;if(ui.filtroPagosModo==='TODAS')ui.filtroPagosModo='DIA';render()" aria-label="Elegir fecha" />
+          <input type="date" value="${escapeHtml(ui.filtroPagosFecha)}" onchange="ui.filtroPagosFecha=this.value;if(ui.filtroPagosModo==='TODAS')ui.filtroPagosModo='DIA';render()" />
         </div>
-        <button class="icon-filter-btn" style="background:var(--red);border-color:#ef4444;" onclick='limpiarPagados(${JSON.stringify(pagadosIds)})' title="Borrar pedidos pagados" aria-label="Borrar pedidos pagados">
+        <button class="icon-filter-btn" style="background:var(--red);border-color:#ef4444;" onclick='limpiarPagados(${JSON.stringify(pagadosIds)})' title="Borrar pedidos pagados">
           ${ICONS.trash}
         </button>
       </div>
-
       <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
         <div class="kpi-card"><div class="kpi-val" style="color:#fca5a5;">${pend.length}</div><div class="kpi-lbl">Por Cobrar</div></div>
         <div class="kpi-card"><div class="kpi-val" style="color:#f87171;">${formatMoney(pend.reduce((s,p)=>s+p.saldo_restante,0))}</div><div class="kpi-lbl">Saldo Restante</div></div>
@@ -2194,6 +2629,170 @@ function renderTicketsView(recibos, ahoraSec, pedidosPendientes) {
   return h;
 }
 
+function renderPedidoManualView() {
+  const cliOpts = [`<option value="">MANUAL / NUEVO</option>`, ...appConfig.clientes_base.map(c => `<option value="${escapeHtml(c.codigo)}">${escapeHtml(c.codigo)} · ${escapeHtml(c.nombre)}</option>`)].join("");
+  const manualesList = Object.entries(state.productos_manuales_global || {}).map(([prod, datos]) => {
+    const isObj = datos && typeof datos === "object";
+    const cant = isObj ? Number(datos.cantidad || 1) : Number(datos || 1);
+    const isInf = isObj ? Boolean(datos.infinito) : false;
+    const isUrg = isObj ? Boolean(datos.urgente) : false;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#121827;padding:7px 10px;border-radius:9px;margin-top:6px;">
+      <div style="min-width:0;font-size:12px;font-weight:800;">
+        <span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${isInf ? "∞" : cant + "X"}</span>
+        ${escapeHtml(prod)}
+        ${isUrg ? `<span class="pill" style="background:#dc2626;color:#fff;margin-left:4px;">URG</span>` : ""}
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0;">
+        <button style="height:28px;padding:0 8px;font-size:10px;background:#1e293b;" onclick='editarProductoManual(${JSON.stringify(prod)})'>EDITAR</button>
+        <button class="red" style="height:28px;padding:0 8px;" onclick='eliminarProductoManual(${JSON.stringify(prod)})'>${ICONS.trash}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const editProdNom = ui.editandoProdManual;
+  const editProdDatos = editProdNom ? state.productos_manuales_global[editProdNom] : null;
+  const isEditObj = editProdDatos && typeof editProdDatos === "object";
+  const editCant = editProdDatos ? (isEditObj ? Number(editProdDatos.cantidad || 1) : Number(editProdDatos || 1)) : 1;
+  const editInf = editProdDatos && isEditObj ? Boolean(editProdDatos.infinito) : false;
+  const editUrg = editProdDatos && isEditObj ? Boolean(editProdDatos.urgente) : false;
+
+  return `
+    <div class="panel">
+      <h4 style="margin-top:0;">${editProdNom ? "1. EDITAR PRODUCTO: " + escapeHtml(editProdNom) : "1. PRODUCTO DIRECTO AL TABLERO"}</h4>
+      <input id="pm-nom" placeholder="Producto" value="${editProdNom ? escapeHtml(editProdNom) : ""}" style="margin-bottom:6px;" />
+      <input id="pm-cant" type="number" min="1" value="${editCant}" style="margin-bottom:6px;" />
+      <div style="display:flex;gap:12px;margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:5px;"><input id="pm-inf" type="checkbox" style="width:auto;" ${editInf ? "checked" : ""}/> Infinito (∞)</label>
+        <label style="display:flex;align-items:center;gap:5px;"><input id="pm-urg" type="checkbox" style="width:auto;" ${editUrg ? "checked" : ""}/> Urgente</label>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="primary full" onclick="agregarProductoManual()">${editProdNom ? "GUARDAR CAMBIOS" : "AGREGAR AL TABLERO"}</button>
+        ${editProdNom ? `<button class="red" onclick="ui.editandoProdManual=null;render()">CANCELAR</button>` : ""}
+      </div>
+      ${manualesList ? `<div style="margin-top:10px;">${manualesList}</div>` : ""}
+    </div>
+
+    <div class="panel">
+      <h4 style="margin-top:0;">2. NUEVO PEDIDO</h4>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <select style="flex:1;" onchange="const c=buscarClienteBase(this.value,'');if(c){document.getElementById('np-cod').value=c.codigo;document.getElementById('np-nom').value=c.nombre;if(c.dia_habitual)document.getElementById('np-dia').value=c.dia_habitual;if(c.modalidad_habitual)document.getElementById('np-mod').value=c.modalidad_habitual;}">${cliOpts}</select>
+        <button onclick="cargarClientesSupabase().then(()=>{showToast('Clientes sincronizados','ok');render();})">SINCRONIZAR</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Código:</label><input id="np-cod" placeholder="CLI01" /></div>
+        <div><label>Cliente:</label><input id="np-nom" placeholder="Nombre del cliente" /></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Día:</label><select id="np-dia">${appConfig.dias_entrega_activos.map(d => `<option>${d}</option>`).join("")}</select></div>
+        <div><label>Modalidad:</label><select id="np-mod"><option>PEDIDO EN RUTA</option><option>PASAR A RECOGER</option></select></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><label>Paquetes:</label><input id="np-paq" type="number" min="1" value="1" /></div>
+        <div><label>Total $ (opcional):</label><input id="np-tot" type="number" step="50" min="0" value="0" /></div>
+      </div>
+      <div style="margin-bottom:8px;"><label>Nota (opcional):</label><input id="np-nota" /></div>
+      <div style="margin-bottom:10px;"><label>Artículos (1 por línea):</label><textarea id="np-items" rows="4" placeholder="3 CACAHUATE ESPAÑOL&#10;2 PAPA SALADA"></textarea></div>
+      <button class="primary full" onclick="crearPedidoManual()">CREAR PEDIDO</button>
+    </div>
+
+    <div class="panel">
+      <h4 style="margin-top:0;">3. AGREGAR / EDITAR NOTAS DEL TABLERO</h4>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="nt-nueva-manual" placeholder="Escribir nota..." />
+        <button class="primary" onclick="const v=document.getElementById('nt-nueva-manual').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist(true);render();}">PUBLICAR</button>
+      </div>
+      ${state.notas_tablero.map((n, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#121827;padding:6px 10px;border-radius:8px;margin-bottom:4px;">
+        <span style="font-size:12px;font-weight:800;">${escapeHtml(n)}</span>
+        <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist(true);render()">ELIMINAR</button>
+      </div>`).join("") || `<div style="font-size:12px;color:#94a3b8;">Sin notas activas.</div>`}
+    </div>
+  `;
+}
+
+function filterTicketsList(recibos) {
+  const q = ui.filtroPedidosTxt.trim().toUpperCase();
+  return recibos.filter((r, idx) => {
+    const tid = getTicketId(r, idx);
+    const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
+    const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
+    const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
+    if (ui.filtroDiaTickets !== "TODOS LOS DÍAS" && dia !== ui.filtroDiaTickets) return false;
+    if (ui.filtroModTickets !== "TODAS LAS MODALIDADES" && mod !== ui.filtroModTickets) return false;
+    if (q) {
+      const tit = String(state.titulos_personalizados_tickets[tid] || r.customer_name || "").toUpperCase();
+      const cod = String(state.codigos_clientes_tickets[tid] || "").toUpperCase();
+      const fol = String(r.receipt_number || "").toUpperCase();
+      if (!tit.includes(q) && !cod.includes(q) && !fol.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderFullTicketCard(obj, isCollapsibleCompleted = false) {
+  const { r, tid, mappedItems, listosCount, comp, fijado } = obj;
+  const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
+  const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
+  const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
+  const paq = Number(state.paquetes_tickets[tid] || 1);
+  const tit = state.titulos_personalizados_tickets[tid] || String(r.customer_name || "").toUpperCase() || `PEDIDO #${r.receipt_number || "S/N"}`;
+  const cod = state.codigos_clientes_tickets[tid] || "";
+  const nota = state.notas_personalizadas_tickets[tid] || String(r.note || "").trim().toUpperCase();
+  const hdrCls = (comp || mod === "PASAR A RECOGER") ? "green" : "blue";
+  const modIcon = (mod === "PASAR A RECOGER") ? ICONS.storeLg : ICONS.truckLg;
+
+  const daysChips = [...appConfig.dias_entrega_activos.map(d => {
+    const act = d === dia;
+    return `<span class="day-chip ${act ? "active" : ""}" style="${act ? "background:" + (ESTILOS_DIAS[d] || "#0077ed") : ""}">${ABREV_DIAS[d]}</span>`;
+  }), `<span class="day-chip ${dia === "SIN ASIGNAR" ? "active" : ""}" style="${dia === "SIN ASIGNAR" ? "background:#475569" : ""}">SIN DÍA</span>`].join("");
+
+  const hdrClickAttr = isCollapsibleCompleted ? `onclick='toggleExpandCompleted(${JSON.stringify(tid)})'` : "";
+
+  let out = `<div class="ticket-card" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;">
+    <div class="ticket-hdr ${hdrCls} ${isCollapsibleCompleted ? "clickable" : ""}" ${hdrClickAttr}>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${modIcon}
+          <div>
+            <div style="font-size:18px;font-weight:900;line-height:1.1;${comp ? "text-decoration:line-through;" : ""}">${escapeHtml(tit)}</div>
+            <div style="font-size:11px;opacity:0.9;margin-top:2px;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
+            ${nota ? `<div style="margin-top:6px;background:#0b0f19;color:#fde047;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${fijado ? `<span class="pill amber">FIJADO</span>` : ""}
+          ${cod ? `<span class="pill" style="background:#0f172a;color:#fef08a;">COD: ${escapeHtml(cod)}</span>` : ""}
+          <span class="pill" style="background:#0b0f19;color:${comp ? "#4ade80" : "#38bdf8"};">${listosCount}/${mappedItems.length} LISTOS</span>
+        </div>
+      </div>
+    </div>
+    <div class="ticket-days-pill">${daysChips}</div>
+    <div class="ticket-actions">
+      <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#1e293b;color:#f8fafc;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')" title="${fijado ? "Desfijar" : "Fijar"}">${ICONS.pin}</button>
+      <button style="background:${paq > 1 ? "#0077ed" : "#1e293b"};color:#fff;" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')" title="Paquetes: ${paq}">${ICONS.pkg}<span>${paq}</span></button>
+      <button class="primary" onclick='openScannerModal("CARGAR_A_RUTA", ${JSON.stringify(tid)}, ${JSON.stringify(tit)})' title="Escanear">${ICONS.scan}</button>
+      <button style="background:#1e293b;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})' title="Imprimir etiqueta">${ICONS.print}</button>
+      <button style="background:#1e293b;color:#f8fafc;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})' title="Configurar">${ICONS.gear}</button>
+      <button style="background:#1e293b;color:#f87171;" onclick='eliminarPedido(${JSON.stringify(tid)}, ${JSON.stringify(tit)})' title="Eliminar pedido">${ICONS.trash}</button>
+    </div>`;
+
+  const sortedItems = [...mappedItems].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.urg !== b.urg) return a.urg ? -1 : 1;
+    return 0;
+  });
+
+  sortedItems.forEach(({ it, full, uid, done, urg, colab }) => {
+    const bg = done ? "#15803d" : (urg ? "#b91c1c" : (colab ? "#ea580c" : "#dc2626"));
+    const border = (!done && urg) ? "border:2px solid #facc15;" : "border:none;";
+    out += `<div class="ticket-item-row">
+      <button class="ticket-item-btn ${done ? "done" : ""}" style="background:${bg};${border}color:#fff;" onclick='toggleTicketItem(${JSON.stringify(uid)})'>${Number(it.quantity||1)}X ${escapeHtml(full.toUpperCase())}${colab ? " · " + escapeHtml(colab) : ""}</button>
+      <button style="height:auto;min-height:46px;border-radius:12px;background:${urg ? "#dc2626" : "#1e293b"};color:#fff;" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
+    </div>`;
+  });
+  out += `</div>`;
+  return out;
+}
+
 function buildTicketsCardsHtml(recibos) {
   const list = filterTicketsList(recibos);
   if (list.length === 0) {
@@ -2218,72 +2817,30 @@ function buildTicketsCardsHtml(recibos) {
     return { r, idx, tid, mappedItems, listosCount, comp, fijado };
   });
 
-  enriched.sort((a, b) => {
-    if (a.fijado !== b.fijado) return a.fijado ? -1 : 1;
-    if (a.comp !== b.comp) return a.comp ? 1 : -1;
-    return 0;
-  });
+  const recientes = enriched.filter(x => !x.comp).sort((a, b) => (a.fijado === b.fijado ? 0 : (a.fijado ? -1 : 1)));
+  const terminados = enriched.filter(x => x.comp);
 
-  let out = "";
-  enriched.forEach(({ r, tid, mappedItems, listosCount, comp, fijado }) => {
-    const dia = state.dias_entrega_tickets[tid] || "SIN ASIGNAR";
-    const tipoRaw = state.tipos_entrega_tickets[tid] || "PEDIDO EN RUTA";
-    const mod = (tipoRaw === "ENTREGA LOCAL" || tipoRaw === "PASAR A RECOGER") ? "PASAR A RECOGER" : "PEDIDO EN RUTA";
-    const paq = Number(state.paquetes_tickets[tid] || 1);
-    const tit = state.titulos_personalizados_tickets[tid] || String(r.customer_name || "").toUpperCase() || `PEDIDO #${r.receipt_number || "S/N"}`;
-    const cod = state.codigos_clientes_tickets[tid] || "";
-    const nota = state.notas_personalizadas_tickets[tid] || String(r.note || "").trim().toUpperCase();
-    const hdrCls = (comp || mod === "PASAR A RECOGER") ? "green" : "blue";
-    const modIcon = (mod === "PASAR A RECOGER") ? ICONS.storeLg : ICONS.truckLg;
-
-    const daysChips = [...appConfig.dias_entrega_activos.map(d => {
-      const act = d === dia;
-      return `<span class="day-chip ${act ? "active" : ""}" style="${act ? "background:" + (ESTILOS_DIAS[d] || "#0077ed") : ""}">${ABREV_DIAS[d]}</span>`;
-    }), `<span class="day-chip ${dia === "SIN ASIGNAR" ? "active" : ""}" style="${dia === "SIN ASIGNAR" ? "background:#475569" : ""}">SIN DÍA</span>`].join("");
-
-    out += `<div class="ticket-card" style="background:#0f172a;color:#f8fafc;border:1px solid #1e293b;${comp ? "opacity:0.75;" : ""}">
-      <div class="ticket-hdr ${hdrCls}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            ${modIcon}
-            <div>
-              <div style="font-size:18px;font-weight:900;line-height:1.1;${comp ? "text-decoration:line-through;" : ""}">${escapeHtml(tit)}</div>
-              <div style="font-size:11px;opacity:0.9;margin-top:2px;">TICKET #${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(mod)}</div>
-              ${nota ? `<div style="margin-top:6px;background:#0b0f19;color:#fde047;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:900;display:inline-block;">${escapeHtml(nota)}</div>` : ""}
-            </div>
+  let out = recientes.map(obj => renderFullTicketCard(obj, false)).join("");
+  if (terminados.length > 0) {
+    out += `<div class="completed-section-title">Pedidos completados (${terminados.length})</div>`;
+    terminados.forEach(obj => {
+      const { r, tid, listosCount, mappedItems } = obj;
+      const tit = state.titulos_personalizados_tickets[tid] || String(r.customer_name || "").toUpperCase() || `PEDIDO #${r.receipt_number || "S/N"}`;
+      const dia = state.dias_entrega_tickets[tid] || "SIN DÍA";
+      const isExpanded = ui.expandedCompletedIds.includes(tid);
+      if (isExpanded) {
+        out += renderFullTicketCard(obj, true);
+      } else {
+        out += `<div class="ticket-compact-card" onclick='toggleExpandCompleted(${JSON.stringify(tid)})'>
+          <div style="min-width:0;">
+            <div style="font-size:14px;font-weight:900;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(tit)}</div>
+            <div style="font-size:10.5px;color:#94a3b8;font-weight:700;">#${escapeHtml(r.receipt_number || "S/N")} · ${escapeHtml(dia)} · ${listosCount}/${mappedItems.length}</div>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            ${fijado ? `<span class="pill amber">FIJADO</span>` : ""}
-            ${cod ? `<span class="pill" style="background:#0f172a;color:#fef08a;">COD: ${escapeHtml(cod)}</span>` : ""}
-            <span class="pill" style="background:#0b0f19;color:${comp ? "#4ade80" : "#38bdf8"};">${listosCount}/${mappedItems.length} LISTOS</span>
-          </div>
-        </div>
-      </div>
-      <div class="ticket-days-pill">${daysChips}</div>
-      <div class="ticket-actions">
-        <button class="${fijado ? "amber" : ""}" style="${fijado ? "" : "background:#1e293b;color:#f8fafc;"}" onclick="toggleFijarTicket('${escapeHtml(tid)}')" title="${fijado ? "Desfijar pedido" : "Fijar pedido"}" aria-label="Fijar">${ICONS.pin}</button>
-        <button style="background:${paq > 1 ? "#0077ed" : "#1e293b"};color:#fff;" onclick="ciclarPaquetesTicket('${escapeHtml(tid)}')" title="Paquetes: ${paq}" aria-label="Paquetes">${ICONS.pkg}<span>${paq}</span></button>
-        <button class="primary" onclick='openScannerModal("CARGAR_A_RUTA", ${JSON.stringify(tid)}, ${JSON.stringify(tit)})' title="Escanear pedido" aria-label="Escanear">${ICONS.scan}</button>
-        <button style="background:#1e293b;" onclick='openLabelModal(${JSON.stringify(tit)}, ${JSON.stringify(cod || r.receipt_number || tid)})' title="Imprimir etiqueta" aria-label="Imprimir">${ICONS.print}</button>
-        <button style="background:#1e293b;color:#f8fafc;" onclick='openConfigTicketModal(${JSON.stringify(tid)}, ${JSON.stringify(tit)}, ${JSON.stringify(cod)}, ${JSON.stringify(dia)}, ${JSON.stringify(mod)}, ${paq}, ${JSON.stringify(nota)})' title="Configurar pedido" aria-label="Configurar">${ICONS.gear}</button>
-      </div>`;
-
-    const sortedItems = [...mappedItems].sort((a, b) => {
-      if (a.done !== b.done) return a.done ? 1 : -1;
-      if (a.urg !== b.urg) return a.urg ? -1 : 1;
-      return 0;
+          <span class="pill pill-pagado">LISTO</span>
+        </div>`;
+      }
     });
-
-    sortedItems.forEach(({ it, full, uid, done, urg, colab }) => {
-      const bg = done ? "#15803d" : (urg ? "#b91c1c" : (colab ? "#ea580c" : "#dc2626"));
-      const border = (!done && urg) ? "border:2px solid #facc15;" : "border:none;";
-      out += `<div class="ticket-item-row">
-        <button class="ticket-item-btn ${done ? "done" : ""}" style="background:${bg};${border}color:#fff;" onclick='toggleTicketItem(${JSON.stringify(uid)})'>${Number(it.quantity||1)}X ${escapeHtml(full.toUpperCase())}${colab ? " · " + escapeHtml(colab) : ""}</button>
-        <button style="height:auto;min-height:48px;border-radius:14px;background:${urg ? "#dc2626" : "#1e293b"};color:#fff;" onclick='toggleUrgente(${JSON.stringify(full)})'>${urg ? "URGENTE" : "NORMAL"}</button>
-      </div>`;
-    });
-    out += `</div>`;
-  });
+  }
   return out;
 }
 
@@ -2296,15 +2853,18 @@ function buildClientesListHtml() {
   const q = ui.filtroClientesTxt.trim().toUpperCase();
   const filtered = appConfig.clientes_base.filter(c => !q || c.codigo.includes(q) || c.nombre.includes(q));
   if (!filtered.length) return `<div style="color:#94a3b8;font-size:12px;">Sin clientes para mostrar.</div>`;
-  return filtered.map(c => `<div style="background:#121827;padding:8px 10px;border-radius:10px;margin-bottom:6px;">
-    <div><strong style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${escapeHtml(c.codigo)}</strong> <strong>${escapeHtml(c.nombre)}</strong></div>
-    <div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">${escapeHtml(c.dia_habitual || "SIN DÍA")} · ${escapeHtml(c.modalidad_habitual)}</div>
-    <div class="grid-3">
-      <button onclick="ui.clienteEditCodigo='${escapeHtml(c.codigo)}';render()">EDITAR</button>
-      <button onclick='openLabelModal(${JSON.stringify(c.nombre)}, ${JSON.stringify(c.codigo)})'>ETIQUETA</button>
-      <button class="red" onclick="eliminarClienteForm('${escapeHtml(c.codigo)}')">ELIMINAR</button>
-    </div>
-  </div>`).join("");
+  return filtered.map(c => {
+    const specCount = prodLabelPresets.filter(p => (p.clienteCodigo || "") === c.codigo).length;
+    return `<div style="background:#121827;padding:8px 10px;border-radius:10px;margin-bottom:6px;">
+      <div><strong style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${escapeHtml(c.codigo)}</strong> <strong>${escapeHtml(c.nombre)}</strong></div>
+      <div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">${escapeHtml(c.dia_habitual || "SIN DÍA")} · ${escapeHtml(c.modalidad_habitual)}${specCount > 0 ? " · " + specCount + " etiq." : ""}</div>
+      <div class="grid-3">
+        <button onclick='openLabelModal(${JSON.stringify(c.nombre)}, ${JSON.stringify(c.codigo)})'>ETIQUETA QR</button>
+        <button class="primary" onclick='openProductLabelModal(null, ${JSON.stringify(c.codigo)})'>PROD.</button>
+        <button onclick="ui.clienteEditCodigo='${escapeHtml(c.codigo)}';ui.ajustesTab='CLIENTES';setVista('AJUSTES')">EDITAR</button>
+      </div>
+    </div>`;
+  }).join("");
 }
 
 function renderClientesListOnly() {
@@ -2314,36 +2874,12 @@ function renderClientesListOnly() {
 
 function renderAjustesView() {
   let h = `<div class="tabs-bar">
-    <button class="${ui.ajustesTab === "PEDIDO" ? "primary" : ""}" onclick="setAjustesTab('PEDIDO')">Nuevo Pedido</button>
-    <button class="${ui.ajustesTab === "CLIENTES" ? "primary" : ""}" onclick="setAjustesTab('CLIENTES')">Clientes (Supabase)</button>
-    <button class="${ui.ajustesTab === "TABLERO" ? "primary" : ""}" onclick="setAjustesTab('TABLERO')">Tablero y Notas</button>
+    <button class="${ui.ajustesTab === "TABLERO" ? "primary" : ""}" onclick="setAjustesTab('TABLERO')">Tablero y Días</button>
     <button class="${ui.ajustesTab === "SISTEMA" ? "primary" : ""}" onclick="setAjustesTab('SISTEMA')">Sistema y Equipo</button>
+    <button class="${ui.ajustesTab === "CLIENTES" ? "primary" : ""}" onclick="setAjustesTab('CLIENTES')">Clientes (Supabase)</button>
   </div>`;
 
-  if (ui.ajustesTab === "PEDIDO") {
-    const cliOpts = [`<option value="">MANUAL / NUEVO</option>`, ...appConfig.clientes_base.map(c => `<option value="${escapeHtml(c.codigo)}">${escapeHtml(c.codigo)} · ${escapeHtml(c.nombre)}</option>`)].join("");
-    h += `<div class="panel">
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <select style="flex:1;" onchange="const c=buscarClienteBase(this.value,'');if(c){document.getElementById('np-cod').value=c.codigo;document.getElementById('np-nom').value=c.nombre;if(c.dia_habitual)document.getElementById('np-dia').value=c.dia_habitual;if(c.modalidad_habitual)document.getElementById('np-mod').value=c.modalidad_habitual;}">${cliOpts}</select>
-        <button onclick="cargarClientesSupabase().then(()=>{showToast('Clientes sincronizados','ok');render();})">SINCRONIZAR</button>
-      </div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <div><label>Código:</label><input id="np-cod" placeholder="CLI01" /></div>
-        <div><label>Cliente:</label><input id="np-nom" placeholder="Nombre del cliente" /></div>
-      </div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <div><label>Día:</label><select id="np-dia">${appConfig.dias_entrega_activos.map(d => `<option>${d}</option>`).join("")}</select></div>
-        <div><label>Modalidad:</label><select id="np-mod"><option>PEDIDO EN RUTA</option><option>PASAR A RECOGER</option></select></div>
-      </div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <div><label>Paquetes:</label><input id="np-paq" type="number" min="1" value="1" /></div>
-        <div><label>Total $ (opcional):</label><input id="np-tot" type="number" step="50" min="0" value="0" /></div>
-      </div>
-      <div style="margin-bottom:8px;"><label>Nota (opcional):</label><input id="np-nota" /></div>
-      <div style="margin-bottom:10px;"><label>Artículos (1 por línea):</label><textarea id="np-items" rows="4" placeholder="3 CACAHUATE ESPAÑOL&#10;2 PAPA SALADA"></textarea></div>
-      <button class="primary full" onclick="crearPedidoManual()">CREAR PEDIDO</button>
-    </div>`;
-  } else if (ui.ajustesTab === "CLIENTES") {
+  if (ui.ajustesTab === "CLIENTES") {
     const editObj = ui.clienteEditCodigo ? buscarClienteBase(ui.clienteEditCodigo, "") : null;
     h += `<div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -2378,39 +2914,17 @@ function renderAjustesView() {
       </div>
     </div>`;
   } else if (ui.ajustesTab === "TABLERO") {
-    h += `<div class="grid-2">
-      <div class="panel">
-        <h4 style="margin-top:0;">PRODUCTO DIRECTO EN TABLERO</h4>
-        <input id="pm-nom" placeholder="Producto" style="margin-bottom:6px;" />
-        <input id="pm-cant" type="number" min="1" value="1" style="margin-bottom:6px;" />
-        <div style="display:flex;gap:12px;margin-bottom:8px;">
-          <label style="display:flex;align-items:center;gap:5px;"><input id="pm-inf" type="checkbox" style="width:auto;"/> Infinito (∞)</label>
-          <label style="display:flex;align-items:center;gap:5px;"><input id="pm-urg" type="checkbox" style="width:auto;"/> Urgente</label>
-        </div>
-        <button class="primary full" onclick="agregarProductoManual()">AGREGAR</button>
-        <hr style="border-color:#1e293b;margin:14px 0;"/>
-        <h4 style="margin-top:0;">NOTAS ACTIVAS</h4>
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <input id="nt-nueva" placeholder="Escribir nota..." />
-          <button class="primary" onclick="const v=document.getElementById('nt-nueva').value.trim();if(v){state.notas_tablero.push(v.toUpperCase());persist(true);render();}">PUBLICAR</button>
-        </div>
-        ${state.notas_tablero.map((n, i) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#121827;padding:6px 10px;border-radius:8px;margin-bottom:4px;">
-          <span style="font-size:12px;font-weight:800;">${escapeHtml(n)}</span>
-          <button class="red" style="height:28px;" onclick="state.notas_tablero.splice(${i},1);persist(true);render()">ELIMINAR</button>
-        </div>`).join("")}
+    h += `<div class="panel">
+      <h4 style="margin-top:0;">DÍAS DE ENTREGA ACTIVOS</h4>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        ${TODOS_LOS_DIAS.map(d => `<label style="display:flex;align-items:center;gap:5px;background:#121827;padding:6px 10px;border-radius:8px;">
+          <input type="checkbox" style="width:auto;" ${appConfig.dias_entrega_activos.includes(d) ? "checked" : ""} onchange="toggleDiaActivo('${d}', this.checked)"/> ${ABREV_DIAS[d]}
+        </label>`).join("")}
       </div>
-      <div class="panel">
-        <h4 style="margin-top:0;">DÍAS DE ENTREGA ACTIVOS</h4>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-          ${TODOS_LOS_DIAS.map(d => `<label style="display:flex;align-items:center;gap:5px;background:#121827;padding:6px 10px;border-radius:8px;">
-            <input type="checkbox" style="width:auto;" ${appConfig.dias_entrega_activos.includes(d) ? "checked" : ""} onchange="toggleDiaActivo('${d}', this.checked)"/> ${ABREV_DIAS[d]}
-          </label>`).join("")}
-        </div>
-        <h4>COLUMNAS EN TABLERO (${appConfig.num_columnas})</h4>
-        <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist(true);render()" style="margin-bottom:14px;" />
-        <h4>SONIDO NUEVO PEDIDO</h4>
-        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist(true);"/> Sonar alerta en nueva orden</label>
-      </div>
+      <h4>COLUMNAS EN TABLERO (${appConfig.num_columnas})</h4>
+      <input type="range" min="1" max="6" value="${appConfig.num_columnas}" onchange="appConfig.num_columnas=parseInt(this.value);persist(true);render()" style="margin-bottom:14px;" />
+      <h4>SONIDO NUEVO PEDIDO</h4>
+      <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" style="width:auto;" ${appConfig.sonido_nuevo_ticket ? "checked" : ""} onchange="appConfig.sonido_nuevo_ticket=this.checked;persist(true);"/> Sonar alerta en nueva orden</label>
     </div>`;
   } else if (ui.ajustesTab === "SISTEMA") {
     h += `<div class="grid-2">
@@ -2483,7 +2997,7 @@ function crearPedidoManual() {
   if (appConfig.sonido_nuevo_ticket) beepSound([880, 1174.66, 1567.98]);
   persist(true);
   showToast(`Pedido ${folio} creado`, "ok");
-  setVista("TICKETS");
+  setVista("PEDIDOS");
 }
 
 async function guardarClienteForm() {
@@ -2513,6 +3027,34 @@ function agregarProductoManual() {
   const inf = document.getElementById("pm-inf").checked;
   const urg = document.getElementById("pm-urg").checked;
   if (!nom) return;
+
+  if (ui.editandoProdManual) {
+    const oldNom = ui.editandoProdManual;
+    if (oldNom !== nom) {
+      delete state.productos_manuales_global[oldNom];
+      state.urgentes_activos = state.urgentes_activos.filter(x => x !== oldNom);
+      state.completados = state.completados.filter(x => x !== oldNom);
+      delete state.cantidades_al_completar[oldNom];
+    }
+    state.productos_manuales_global[nom] = {
+      cantidad: inf ? 1 : cant,
+      infinito: inf,
+      urgente: urg
+    };
+    if (urg) {
+      if (!state.urgentes_activos.includes(nom)) state.urgentes_activos.push(nom);
+    } else {
+      state.urgentes_activos = state.urgentes_activos.filter(x => x !== nom);
+    }
+    ui.editandoProdManual = null;
+    state.tiempos_creacion_manual[nom] = Date.now() / 1000;
+    state.descartar_celebracion = false;
+    persist(true);
+    showToast(`${nom} actualizado`, "ok");
+    render();
+    return;
+  }
+
   const prev = state.productos_manuales_global[nom];
   const prevCant = prev && typeof prev === "object" ? prev.cantidad : (prev || 0);
   state.productos_manuales_global[nom] = {
@@ -2526,6 +3068,32 @@ function agregarProductoManual() {
   state.descartar_celebracion = false;
   persist(true);
   showToast(`${nom} agregado`, "ok");
+  render();
+}
+
+function editarProductoManual(prod) {
+  if (!state.productos_manuales_global[prod]) return;
+  ui.editandoProdManual = prod;
+  render();
+  setTimeout(() => {
+    const inp = document.getElementById("pm-nom");
+    if (inp) {
+      inp.scrollIntoView({ behavior: "smooth", block: "center" });
+      inp.focus();
+    }
+  }, 50);
+  showToast(`Editando ${prod}`, "info");
+}
+
+function eliminarProductoManual(prod) {
+  if (!confirm(`¿Quitar "${prod}" del tablero?`)) return;
+  delete state.productos_manuales_global[prod];
+  state.urgentes_activos = state.urgentes_activos.filter(x => x !== prod);
+  state.completados = state.completados.filter(x => x !== prod);
+  delete state.cantidades_al_completar[prod];
+  if (ui.editandoProdManual === prod) ui.editandoProdManual = null;
+  persist(true);
+  showToast(`${prod} eliminado del tablero`, "ok");
   render();
 }
 
