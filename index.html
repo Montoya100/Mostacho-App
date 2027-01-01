@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Tablero Mostacho</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b0f19" />
@@ -101,7 +104,6 @@
     .drawer-item:hover { background: rgba(255,255,255,0.06); color: #ffffff; }
     .drawer-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-    /* FAB azul limpio con icono de lápiz (solo visible en Pedidos) */
     .fab-nota {
       position: fixed; bottom: 88px; right: 16px; z-index: 1100;
       height: 44px; padding: 0 18px; border-radius: 999px;
@@ -211,8 +213,22 @@
       border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 700;
       outline: none; width: 100%;
     }
+    input[type="range"] { padding: 0; background: transparent; border: none; }
     input:focus, select:focus, textarea:focus { border-color: var(--blue); }
     label { font-size: 11px; font-weight: 800; color: var(--text-muted); display: block; margin-bottom: 4px; text-transform: uppercase; }
+    .slider-label-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 2px;
+    }
+    .slider-label-row span:last-child { color: #38bdf8; font-family: 'JetBrains Mono', monospace; }
+    .pl-design-box {
+      background: #121827; border: 1px solid #1e293b; border-radius: 10px;
+      padding: 10px; margin-bottom: 10px;
+    }
+    .pl-design-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 900; color: #e2e8f0; cursor: pointer;
+    }
     .banner-notas {
       background: var(--bg-card); border-radius: 12px; padding: 8px 12px;
       display: flex; align-items: center; gap: 10px; min-height: 42px; margin-bottom: 8px;
@@ -524,7 +540,7 @@
     </button>
     <button class="drawer-item" onclick="closeDrawer();openProductLabelModal(null, '');">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="18" y1="8" x2="18" y2="16"/></svg>
-      <span>Editor de etiquetas</span>
+      <span>editor de etiquetas</span>
     </button>
     <button class="drawer-item" onclick="closeDrawer();syncManual();">
       <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -591,16 +607,29 @@
 
   <!-- Modal Editor de Etiqueta de Producto (Código de Barras 40x30 mm) -->
   <div id="modal-prod-label" class="modal-backdrop" onclick="if(event.target===this)closeProductLabelModal()">
-    <div class="modal-box" style="max-width:440px;">
+    <div class="modal-box" style="max-width:460px;">
       <div class="modal-hdr">
         <h3 style="margin:0;font-size:15px;font-weight:900;">ETIQUETA DE PRODUCTO (40×30 MM)</h3>
-        <button class="red" onclick="closeProductLabelModal()" style="height:30px;padding:0 12px;">X</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="btn-pl-gear" onclick="toggleProductLabelSettings()" title="Ajustes de tamaño y alineación" aria-label="Ajustes de etiqueta" style="height:30px;width:34px;padding:0;background:#1e293b;color:#38bdf8;">
+            <svg class="act-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="red" onclick="closeProductLabelModal()" style="height:30px;padding:0 12px;">X</button>
+        </div>
       </div>
+
+      <!-- Etiqueta dibujada en primer plano -->
+      <div style="text-align:center;background:#fff;padding:10px;border-radius:10px;margin-bottom:10px;">
+        <canvas id="pl-canvas-hidden" style="display:none;"></canvas>
+        <img id="pl-preview-img" style="width:320px;height:240px;display:inline-block;border:1.5px solid #000;border-radius:4px;" alt="Vista previa etiqueta producto" />
+      </div>
+
       <div style="margin-bottom:8px;">
         <label>Cliente asignado (opcional, para etiquetas especiales):</label>
         <select id="pl-cliente" onchange="editingPresetIdx=null;renderProductLabelPresets()"></select>
       </div>
       <div id="prod-label-presets" class="preset-row-list"></div>
+
       <div class="grid-2" style="margin-bottom:8px;">
         <div>
           <label>Producto:</label>
@@ -611,14 +640,80 @@
           <input id="pl-gramaje" placeholder="Ej. 250 g" oninput="renderProductLabelCanvas()" />
         </div>
       </div>
-      <div style="margin-bottom:10px;">
-        <label>Código de barras (80% ancho):</label>
+
+      <div style="margin-bottom:8px;">
+        <label>Código de barras:</label>
         <input id="pl-barcode" placeholder="Ej. 7501234567890" oninput="renderProductLabelCanvas()" />
       </div>
-      <div style="text-align:center;background:#fff;padding:10px;border-radius:10px;margin-bottom:10px;">
-        <canvas id="pl-canvas-hidden" style="display:none;"></canvas>
-        <img id="pl-preview-img" style="width:320px;height:240px;display:inline-block;border:1.5px solid #000;border-radius:4px;" alt="Vista previa etiqueta producto" />
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label>Campo extra (opcional):</label>
+          <input id="pl-extra" placeholder="Ej. LOTE: 042 / CAD: 12/27" oninput="renderProductLabelCanvas()" />
+        </div>
+        <div>
+          <label>Ubicación campo extra:</label>
+          <select id="pl-extra-pos" onchange="renderProductLabelCanvas()">
+            <option value="bottom-left">Abajo izquierda</option>
+            <option value="below-name">Debajo del nombre</option>
+            <option value="bottom-center">Abajo centro</option>
+          </select>
+        </div>
       </div>
+
+      <!-- Ajustes de diseño y tamaños (oculto por defecto, se abre con el engrane) -->
+      <div id="pl-design-box" class="pl-design-box" style="display:none;">
+        <div class="pl-design-hdr" style="margin-bottom:8px;">
+          <span>AJUSTES DE TAMAÑO Y ALINEACIÓN</span>
+        </div>
+        <div id="pl-design-body">
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <div class="slider-label-row"><span>Logo</span><span id="pl-val-logo">210</span></div>
+              <input id="pl-logo-size" type="range" min="80" max="320" value="210" oninput="renderProductLabelCanvas()" />
+            </div>
+            <div>
+              <div class="slider-label-row"><span>Nombre</span><span id="pl-val-name">210</span></div>
+              <input id="pl-name-size" type="range" min="90" max="280" value="210" oninput="renderProductLabelCanvas()" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <div class="slider-label-row"><span>Ancho barras</span><span id="pl-val-bcw">80%</span></div>
+              <input id="pl-bc-width" type="range" min="50" max="94" value="80" oninput="renderProductLabelCanvas()" />
+            </div>
+            <div>
+              <div class="slider-label-row"><span>Alto barras</span><span id="pl-val-bch">520</span></div>
+              <input id="pl-bc-height" type="range" min="260" max="620" value="520" oninput="renderProductLabelCanvas()" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <div class="slider-label-row"><span>Gramaje</span><span id="pl-val-gram">115</span></div>
+              <input id="pl-gram-size" type="range" min="60" max="170" value="115" oninput="renderProductLabelCanvas()" />
+            </div>
+            <div>
+              <div class="slider-label-row"><span>Campo extra</span><span id="pl-val-extra">72</span></div>
+              <input id="pl-extra-size" type="range" min="45" max="130" value="72" oninput="renderProductLabelCanvas()" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label>Alinear gramaje:</label>
+              <select id="pl-gram-align" onchange="renderProductLabelCanvas()">
+                <option value="right">Derecha</option>
+                <option value="center">Centro</option>
+                <option value="left">Izquierda</option>
+              </select>
+            </div>
+            <button type="button" style="height:35px;font-size:10.5px;background:#1e293b;" onclick="resetProductLabelSizes()">RESTABLECER TAMAÑOS</button>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-2" style="margin-bottom:6px;">
         <button id="btn-save-preset" onclick="guardarPresetProducto()">GUARDAR PRESET</button>
         <button class="primary" onclick="printProductLabelImage()">IMPRIMIR</button>
@@ -657,6 +752,17 @@ const CONFIG_DEFAULTS = {
   SUPABASE_ESTADO_ID: "mostacho_main",
   LOGO_TITULO_URL: "https://raw.githubusercontent.com/Montoya100/Pedidos-Frimex/main/logo.png",
   LOGO_ETIQUETA_URL: "https://raw.githubusercontent.com/Montoya100/Pedidos-Frimex/main/logo_etiqueta.png"
+};
+
+const DEFAULT_PL_LAYOUT = {
+  logoSize: 210,
+  nameSize: 210,
+  bcWidthPct: 80,
+  bcHeight: 520,
+  gramSize: 115,
+  gramAlign: "right",
+  extraSize: 72,
+  extraPos: "bottom-left"
 };
 
 const ICONS = {
@@ -706,7 +812,7 @@ function saveJson(key, val) {
 }
 
 let prodLabelPresets = loadJson(LS_PROD_LABELS_KEY, [
-  { nombre: "PISTACHE", gramaje: "250 g", barcode: "750000000001", clienteCodigo: "" }
+  { nombre: "PISTACHE", gramaje: "250 g", barcode: "750000000001", clienteCodigo: "", extra: "", layout: Object.assign({}, DEFAULT_PL_LAYOUT) }
 ]);
 let editingPresetIdx = null;
 let currentLabelClienteCod = "";
@@ -718,8 +824,13 @@ let appConfig = Object.assign({
   sonido_nuevo_ticket: true,
   clientes_base: [],
   pin_admin_pagos: "7031",
-  pin_acceso_qr: "0410"
+  pin_acceso_qr: "0410",
+  prod_label_presets: prodLabelPresets
 }, loadJson(LS_CONFIG_KEY, {}));
+
+if (Array.isArray(appConfig.prod_label_presets) && appConfig.prod_label_presets.length > 0) {
+  prodLabelPresets = appConfig.prod_label_presets;
+}
 
 let state = Object.assign({
   completados: [],
@@ -836,8 +947,10 @@ function unlockAudio() {
 document.addEventListener("pointerdown", unlockAudio, { once: true });
 
 function persist(syncCloud = true) {
+  appConfig.prod_label_presets = prodLabelPresets;
   saveJson(LS_CONFIG_KEY, appConfig);
   saveJson(LS_STATE_KEY, state);
+  saveJson(LS_PROD_LABELS_KEY, prodLabelPresets);
   if (syncCloud) {
     clearTimeout(pushEstadoTimer);
     pushEstadoTimer = setTimeout(() => { pushEstadoSupabase(); }, 150);
@@ -1011,6 +1124,11 @@ async function cargarEstadoSupabase() {
         if (!Array.isArray(appConfig.clientes_base) || appConfig.clientes_base.length === 0) {
           appConfig.clientes_base = clientesLocales;
         }
+        if (Array.isArray(row.data.appConfig.prod_label_presets)) {
+          prodLabelPresets = row.data.appConfig.prod_label_presets;
+          appConfig.prod_label_presets = prodLabelPresets;
+          saveJson(LS_PROD_LABELS_KEY, prodLabelPresets);
+        }
         saveJson(LS_CONFIG_KEY, appConfig);
       }
       ui.lastCloudUpdatedAt = row.updated_at || "";
@@ -1044,7 +1162,8 @@ async function pushEstadoSupabase() {
             dias_entrega_activos: appConfig.dias_entrega_activos,
             sonido_nuevo_ticket: appConfig.sonido_nuevo_ticket,
             pin_admin_pagos: appConfig.pin_admin_pagos,
-            pin_acceso_qr: appConfig.pin_acceso_qr
+            pin_acceso_qr: appConfig.pin_acceso_qr,
+            prod_label_presets: prodLabelPresets
           }
         },
         updated_at: nowIso
@@ -1777,7 +1896,6 @@ function openLabelModal(cliente, codigo) {
         const lx = (W - ldw) / 2;
         const ly = qrY + (qrSize - ldh) / 2;
 
-        // Margen/halo blanco pegado a la silueta del logo (sin recuadro ni borde)
         ctx.save();
         ctx.shadowColor = "#ffffff";
         ctx.shadowBlur = 14;
@@ -1788,7 +1906,6 @@ function openLabelModal(cliente, codigo) {
         }
         ctx.restore();
 
-        // Logo nítido encima
         ctx.drawImage(logoImg, lx, ly, ldw, ldh);
       }
     }
@@ -1823,9 +1940,47 @@ function printLabelImage() {
   w.document.close();
 }
 
-/* Editor Etiqueta de Producto (editar / eliminar / guardar) */
+/* Editor Etiqueta de Producto (con campo extra, tamaños, alineación y sync Supabase) */
 let prodLabelDataUrl = "";
 let cachedLogoEtiquetaImg = null;
+
+function applyLayoutToInputs(layout = null) {
+  const l = Object.assign({}, DEFAULT_PL_LAYOUT, layout || {});
+  document.getElementById("pl-logo-size").value = l.logoSize;
+  document.getElementById("pl-name-size").value = l.nameSize;
+  document.getElementById("pl-bc-width").value = l.bcWidthPct;
+  document.getElementById("pl-bc-height").value = l.bcHeight;
+  document.getElementById("pl-gram-size").value = l.gramSize;
+  document.getElementById("pl-gram-align").value = l.gramAlign;
+  document.getElementById("pl-extra-size").value = l.extraSize;
+  document.getElementById("pl-extra-pos").value = l.extraPos;
+}
+
+function getLayoutFromInputs() {
+  return {
+    logoSize: parseInt(document.getElementById("pl-logo-size").value) || DEFAULT_PL_LAYOUT.logoSize,
+    nameSize: parseInt(document.getElementById("pl-name-size").value) || DEFAULT_PL_LAYOUT.nameSize,
+    bcWidthPct: parseInt(document.getElementById("pl-bc-width").value) || DEFAULT_PL_LAYOUT.bcWidthPct,
+    bcHeight: parseInt(document.getElementById("pl-bc-height").value) || DEFAULT_PL_LAYOUT.bcHeight,
+    gramSize: parseInt(document.getElementById("pl-gram-size").value) || DEFAULT_PL_LAYOUT.gramSize,
+    gramAlign: document.getElementById("pl-gram-align").value || DEFAULT_PL_LAYOUT.gramAlign,
+    extraSize: parseInt(document.getElementById("pl-extra-size").value) || DEFAULT_PL_LAYOUT.extraSize,
+    extraPos: document.getElementById("pl-extra-pos").value || DEFAULT_PL_LAYOUT.extraPos
+  };
+}
+
+function resetProductLabelSizes() {
+  applyLayoutToInputs(DEFAULT_PL_LAYOUT);
+  renderProductLabelCanvas();
+  showToast("Tamaños restablecidos", "info");
+}
+
+function toggleProductLabelSettings() {
+  const box = document.getElementById("pl-design-box");
+  if (!box) return;
+  const open = box.style.display === "none" || !box.style.display;
+  box.style.display = open ? "block" : "none";
+}
 
 function openProductLabelModal(preset = null, clienteCodigo = "") {
   editingPresetIdx = null;
@@ -1838,12 +1993,19 @@ function openProductLabelModal(preset = null, clienteCodigo = "") {
   }
   const codAct = cliSel ? cliSel.value : "";
   const matchList = prodLabelPresets.filter(p => (p.clienteCodigo || "") === codAct);
-  const first = preset || matchList[0] || prodLabelPresets[0] || { nombre: "PISTACHE", gramaje: "250 g", barcode: "750000000001", clienteCodigo: codAct };
+  const first = preset || matchList[0] || prodLabelPresets[0] || {
+    nombre: "PISTACHE", gramaje: "250 g", barcode: "750000000001", clienteCodigo: codAct, extra: "", layout: Object.assign({}, DEFAULT_PL_LAYOUT)
+  };
   document.getElementById("pl-nombre").value = first.nombre || "";
   document.getElementById("pl-gramaje").value = first.gramaje || "";
   document.getElementById("pl-barcode").value = first.barcode || "";
+  document.getElementById("pl-extra").value = first.extra || "";
+  applyLayoutToInputs(first.layout);
+
   updateSavePresetBtn();
   renderProductLabelPresets();
+  const dBox = document.getElementById("pl-design-box");
+  if (dBox) dBox.style.display = "none";
   document.getElementById("modal-prod-label").classList.add("open");
   if (!cachedLogoEtiquetaImg) {
     const img = new Image();
@@ -1898,6 +2060,8 @@ function applyProductPreset(idx) {
   document.getElementById("pl-nombre").value = p.nombre || "";
   document.getElementById("pl-gramaje").value = p.gramaje || "";
   document.getElementById("pl-barcode").value = p.barcode || "";
+  document.getElementById("pl-extra").value = p.extra || "";
+  applyLayoutToInputs(p.layout);
   updateSavePresetBtn();
   renderProductLabelPresets();
   renderProductLabelCanvas();
@@ -1910,30 +2074,34 @@ function eliminarPresetProducto(idx) {
   prodLabelPresets.splice(idx, 1);
   if (editingPresetIdx === idx) editingPresetIdx = null;
   else if (editingPresetIdx !== null && editingPresetIdx > idx) editingPresetIdx--;
-  saveJson(LS_PROD_LABELS_KEY, prodLabelPresets);
+  persist(true);
   updateSavePresetBtn();
   renderProductLabelPresets();
-  showToast("Código eliminado", "ok");
+  showToast("Código eliminado y sincronizado", "ok");
 }
 
 function guardarPresetProducto() {
   const nombre = document.getElementById("pl-nombre").value.trim().toUpperCase();
   const gramaje = document.getElementById("pl-gramaje").value.trim();
   const barcode = document.getElementById("pl-barcode").value.trim();
+  const extra = document.getElementById("pl-extra").value.trim();
   const clienteCodigo = (document.getElementById("pl-cliente").value || "").trim().toUpperCase();
+  const layout = getLayoutFromInputs();
   if (!nombre) { showToast("Escribe el nombre del producto", "err"); return; }
 
+  const nuevoObj = { nombre, gramaje, barcode, extra, clienteCodigo, layout };
+
   if (editingPresetIdx !== null && prodLabelPresets[editingPresetIdx]) {
-    prodLabelPresets[editingPresetIdx] = { nombre, gramaje, barcode, clienteCodigo };
-    showToast(`Actualizado: ${nombre}`, "ok");
+    prodLabelPresets[editingPresetIdx] = nuevoObj;
+    showToast(`Actualizado y sincronizado: ${nombre}`, "ok");
   } else {
     const existingIdx = prodLabelPresets.findIndex(p => p.nombre === nombre && p.gramaje === gramaje && (p.clienteCodigo || "") === clienteCodigo);
-    if (existingIdx >= 0) prodLabelPresets[existingIdx] = { nombre, gramaje, barcode, clienteCodigo };
-    else prodLabelPresets.push({ nombre, gramaje, barcode, clienteCodigo });
-    showToast(`Preset guardado: ${nombre}${clienteCodigo ? " (" + clienteCodigo + ")" : ""}`, "ok");
+    if (existingIdx >= 0) prodLabelPresets[existingIdx] = nuevoObj;
+    else prodLabelPresets.push(nuevoObj);
+    showToast(`Guardado y sincronizado: ${nombre}${clienteCodigo ? " (" + clienteCodigo + ")" : ""}`, "ok");
   }
   editingPresetIdx = null;
-  saveJson(LS_PROD_LABELS_KEY, prodLabelPresets);
+  persist(true);
   updateSavePresetBtn();
   renderProductLabelPresets();
 }
@@ -1942,6 +2110,16 @@ function renderProductLabelCanvas() {
   const nom = (document.getElementById("pl-nombre").value || "PRODUCTO").trim().toUpperCase();
   const gram = (document.getElementById("pl-gramaje").value || "").trim();
   const code = (document.getElementById("pl-barcode").value || "000000").trim();
+  const extra = (document.getElementById("pl-extra").value || "").trim();
+  const l = getLayoutFromInputs();
+
+  document.getElementById("pl-val-logo").textContent = l.logoSize;
+  document.getElementById("pl-val-name").textContent = l.nameSize;
+  document.getElementById("pl-val-bcw").textContent = l.bcWidthPct + "%";
+  document.getElementById("pl-val-bch").textContent = l.bcHeight;
+  document.getElementById("pl-val-gram").textContent = l.gramSize;
+  document.getElementById("pl-val-extra").textContent = l.extraSize;
+
   const W = 1890, H = 1417;
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
@@ -1950,26 +2128,46 @@ function renderProductLabelCanvas() {
   ctx.fillRect(0, 0, W, H);
 
   if (cachedLogoEtiquetaImg && cachedLogoEtiquetaImg.complete && cachedLogoEtiquetaImg.naturalWidth > 0) {
-    const ratio = Math.min((W - 240) / cachedLogoEtiquetaImg.naturalWidth, 210 / cachedLogoEtiquetaImg.naturalHeight);
+    const ratio = Math.min((W - 240) / cachedLogoEtiquetaImg.naturalWidth, l.logoSize / cachedLogoEtiquetaImg.naturalHeight);
     const dw = cachedLogoEtiquetaImg.naturalWidth * ratio, dh = cachedLogoEtiquetaImg.naturalHeight * ratio;
-    ctx.drawImage(cachedLogoEtiquetaImg, (W - dw) / 2, 30, dw, dh);
+    ctx.drawImage(cachedLogoEtiquetaImg, (W - dw) / 2, 26, dw, dh);
   } else {
     ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.font = "900 95px Arial";
     ctx.fillText("MOSTACHO", W / 2, 120);
   }
 
+  const nameY = 26 + l.logoSize + (l.nameSize * 0.62) + 35;
   ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  let fs = 210;
-  while (fs > 80) {
+  let fs = l.nameSize;
+  while (fs > 60) {
     ctx.font = `900 ${fs}px Arial`;
     if (ctx.measureText(nom).width <= W - 120) break;
-    fs -= 8;
+    fs -= 6;
   }
-  ctx.fillText(nom, W / 2, 415);
+  ctx.fillText(nom, W / 2, nameY);
 
+  let bcTopY = nameY + (fs * 0.55) + 45;
+  if (extra && l.extraPos === "below-name") {
+    ctx.fillStyle = "#000";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let efs = l.extraSize;
+    while (efs > 36) {
+      ctx.font = `800 ${efs}px Arial`;
+      if (ctx.measureText(extra).width <= W - 140) break;
+      efs -= 4;
+    }
+    const extraY = nameY + (fs * 0.52) + (efs * 0.6) + 18;
+    ctx.fillText(extra, W / 2, extraY);
+    bcTopY = extraY + (efs * 0.55) + 32;
+  }
+
+  const bottomReserve = (gram || (extra && l.extraPos !== "below-name")) ? Math.max(l.gramSize, l.extraSize) + 95 : 50;
+  const maxAvailBcH = Math.max(180, H - bottomReserve - bcTopY);
+  const drawBcH = Math.min(l.bcHeight, maxAvailBcH);
   const bcCanvas = document.getElementById("pl-canvas-hidden");
-  const targetBcW = W * 0.80;
-  const maxBcH = 520;
+  const targetBcW = W * (l.bcWidthPct / 100);
+
   if (typeof JsBarcode !== "undefined" && code) {
     try {
       JsBarcode(bcCanvas, code, {
@@ -1983,22 +2181,43 @@ function renderProductLabelCanvas() {
         background: "#ffffff",
         lineColor: "#000000"
       });
-      ctx.drawImage(bcCanvas, (W - targetBcW) / 2, 600, targetBcW, maxBcH);
+      ctx.drawImage(bcCanvas, (W - targetBcW) / 2, bcTopY, targetBcW, drawBcH);
     } catch (e) {
       ctx.font = "900 90px monospace";
-      ctx.fillText(code, W / 2, 860);
+      ctx.fillText(code, W / 2, bcTopY + drawBcH / 2);
     }
   } else {
     ctx.font = "900 90px monospace";
-    ctx.fillText(code, W / 2, 860);
+    ctx.fillText(code, W / 2, bcTopY + drawBcH / 2);
+  }
+
+  if (extra && l.extraPos !== "below-name") {
+    ctx.fillStyle = "#000";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `800 ${l.extraSize}px Arial`;
+    if (l.extraPos === "bottom-center") {
+      ctx.textAlign = "center";
+      ctx.fillText(extra, W / 2, H - 72);
+    } else {
+      ctx.textAlign = "left";
+      ctx.fillText(extra, 95, H - 72);
+    }
   }
 
   if (gram) {
     ctx.fillStyle = "#000";
-    ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
-    ctx.font = "900 115px Arial";
-    ctx.fillText(gram, W - 95, H - 75);
+    ctx.font = `900 ${l.gramSize}px Arial`;
+    if (l.gramAlign === "left") {
+      ctx.textAlign = "left";
+      ctx.fillText(gram, 95, H - 72);
+    } else if (l.gramAlign === "center") {
+      ctx.textAlign = "center";
+      ctx.fillText(gram, W / 2, H - 72);
+    } else {
+      ctx.textAlign = "right";
+      ctx.fillText(gram, W - 95, H - 72);
+    }
   }
 
   prodLabelDataUrl = canvas.toDataURL("image/png");
@@ -2860,7 +3079,7 @@ function buildClientesListHtml() {
       <div style="font-size:10.5px;color:#94a3b8;margin-bottom:6px;">${escapeHtml(c.dia_habitual || "SIN DÍA")} · ${escapeHtml(c.modalidad_habitual)}${specCount > 0 ? " · " + specCount + " etiq." : ""}</div>
       <div class="grid-3">
         <button onclick='openLabelModal(${JSON.stringify(c.nombre)}, ${JSON.stringify(c.codigo)})'>ETIQUETA QR</button>
-        <button class="primary" onclick='openProductLabelModal(null, ${JSON.stringify(c.codigo)})'>PROD.</button>
+        <button class="primary" style="font-size:9.5px;padding:0 6px;white-space:normal;line-height:1.1;" onclick='openProductLabelModal(null, ${JSON.stringify(c.codigo)})'>ETIQUETA DE PRODUCTOS</button>
         <button onclick="ui.clienteEditCodigo='${escapeHtml(c.codigo)}';ui.ajustesTab='CLIENTES';setVista('AJUSTES')">EDITAR</button>
       </div>
     </div>`;
